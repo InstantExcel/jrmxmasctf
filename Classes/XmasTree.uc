@@ -20,14 +20,24 @@ class XmasTree expands CTFFlag;
 
 #exec TEXTURE IMPORT NAME=Lospec500 FILE=Textures\LoSpec500.bmp GROUP=Skins
 
-#exec TEXTURE IMPORT NAME=benvmap00 FILE=Textures\benvmap00.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=benvmap01 FILE=Textures\benvmap01.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=benvmap02 FILE=Textures\benvmap02.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=benvmap03 FILE=Textures\benvmap03.bmp GROUP=Skins
 
-// Slot 0 = tree + star (LoSpec500, never changes). Slot 1 = baubles (env map, team colour).
+#exec TEXTURE IMPORT NAME=bbd00 FILE=Textures\bbd00.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd01 FILE=Textures\bbd01.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd02 FILE=Textures\bbd02.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd03 FILE=Textures\bbd03.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd04 FILE=Textures\bbd04.bmp GROUP=Skins
+
+#exec TEXTURE IMPORT NAME=bbl00 FILE=Textures\bbl00.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl01 FILE=Textures\bbl01.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl02 FILE=Textures\bbl02.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl03 FILE=Textures\bbl03.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl04 FILE=Textures\bbl04.bmp GROUP=Skins
+
+
+// Slot 0 = tree + star (LoSpec500). Slot 1 = bbl0N, slot 2 = bbd0N (N = team, 04 = no team).
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=0 TEXTURE=Lospec500
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=benvmap00
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=bbl04
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=bbd04
 
 
 
@@ -62,12 +72,37 @@ class XmasTree expands CTFFlag;
 #exec MESHMAP SETTEXTURE MESHMAP=Cane         NUM=0 TEXTURE=GenericTree
 
 
-var Texture TeamBauble[4];   // MultiSkins[1] per team: 0=red 1=blue 2=green 3=gold
+var Texture BaubleL[5];      // MultiSkins[1]: bbl00..bbl04  (index = team, 4 = no team)
+var Texture BaubleD[5];      // MultiSkins[2]: bbd00..bbd04
 var byte    TeamHue[4];      // light colour per team (UT hue: 0=red 85=green 170=blue)
 var byte    AppliedTeam;     // last team we styled for (255 = not yet)
-var Texture BodyTex;         // slot 0 (tree + star) - forced so no stock team Skin can override it
+var Texture BodyTex;         // MultiSkins[0]: LoSpec500 (tree + star)
 var FlagBase MyBase;         // this team's flag base (cached)
 
+// ---- carried tree (CTF) ----
+var XmasCarriedTree Carried; // our own tree that follows the carrier
+var float  HeldRealScale;    // the engine-drawn carried flag is shrunk to this (invisible)
+var float  CarriedScale;     // size of the tree we draw on the carrier
+var vector CarriedOffset;    // from the carrier's hitbox centre to the tree's pivot
+
+// 0..3 = team, anything else = no team (04 textures)
+static function int SkinIdx(int T)
+{
+	if ( T < 0 || T > 3 )
+		return 4;
+	return T;
+}
+
+// One place that dresses ANY actor (flag, flag base, control point) as a tree.
+static function StyleActor(Actor A, int Idx)
+{
+	A.Skin = None;                         // Skin would override every slot
+	A.MultiSkins[0] = default.BodyTex;
+	A.MultiSkins[1] = default.BaubleL[Idx];
+	A.MultiSkins[2] = default.BaubleD[Idx];
+	A.bUnlit = False;                      // stock flag/CP are unlit: use per-polygon flags instead
+	A.bMeshEnviroMap = False;              // stock CP env-maps the WHOLE mesh
+}
 
 function PostBeginPlay()
 {
@@ -89,8 +124,6 @@ simulated event Tick(float DeltaTime)
 	if ( Team != AppliedTeam )
 		ApplyTeam();
 
-	// Skin overrides EVERY slot that has no MultiSkin, so a stock team Skin turns the
-	// whole tree red/blue. Keep it empty, and keep the wind animation running.
 	if ( Skin != None )
 		Skin = None;
 	if ( AnimSequence != 'Wind' )
@@ -103,6 +136,26 @@ simulated event Tick(float DeltaTime)
 		if ( MyBase.AnimSequence != 'Wind' )
 			MyBase.LoopAnim('Wind', 1.0);
 	}
+
+	if ( bHeld )
+	{
+		// The engine draws the carried flag itself, trailing behind the player, using
+		// this actor's mesh. Shrink that copy and draw our own tree on the carrier.
+		if ( DrawScale != HeldRealScale )
+			DrawScale = HeldRealScale;
+		if ( Carried == None || Carried.bDeleteMe )
+			SpawnCarried();
+	}
+	else
+	{
+		if ( DrawScale != Default.DrawScale )
+			DrawScale = Default.DrawScale;
+		if ( Carried != None )
+		{
+			Carried.Destroy();
+			Carried = None;
+		}
+	}
 }
 
 simulated function ApplyTeam()
@@ -111,16 +164,11 @@ simulated function ApplyTeam()
 	local int T;
 
 	AppliedTeam = Team;
-	T = Min(Team, 3);
-	Log("XmasTree "$Self$": team "$Team$" bauble "$TeamBauble[T]);
+	T = SkinIdx(Team);
+	Log("XmasTree "$Self$": team "$Team$" skin index "$T);
 
-	Skin = None;
-	MultiSkins[0] = BodyTex;                 // tree + star: never changes
-	if ( TeamBauble[T] != None )
-		MultiSkins[1] = TeamBauble[T];       // baubles: team colour
-
-	// Team light (this is also what the flag carrier glows with)
-	LightHue = TeamHue[T];
+	StyleActor(Self, T);
+	LightHue = TeamHue[Min(Team, 3)];      // team light (also the carrier's glow)
 
 	// Give this team's flag base the same tree
 	MyBase = None;
@@ -132,14 +180,39 @@ simulated function ApplyTeam()
 				MyBase = FB;
 				FB.DrawType = DT_Mesh;
 				FB.Mesh = Mesh;
-				FB.bUnlit = False;
-				FB.Skin = None;
-				FB.MultiSkins[0] = BodyTex;
-				if ( TeamBauble[T] != None )
-					FB.MultiSkins[1] = TeamBauble[T];
+				FB.DrawScale = Default.DrawScale;
+				StyleActor(FB, T);
 				FB.LoopAnim('Wind', 1.0);
 			}
 	}
+}
+
+simulated function SpawnCarried()
+{
+	local Pawn H;
+	local PlayerReplicationInfo PRI;
+
+	if ( Level.NetMode == NM_DedicatedServer )
+		return;
+
+	// Holder is not replicated, but PRI.HasFlag is.
+	if ( Role == ROLE_Authority )
+		H = Holder;
+	else
+	{
+		foreach AllActors(class'PlayerReplicationInfo', PRI)
+			if ( PRI.HasFlag == Self )
+			{
+				H = Pawn(PRI.Owner);
+				break;
+			}
+	}
+	if ( H == None )
+		return;
+
+	Carried = Spawn(class'XmasCarriedTree', H,, H.Location);
+	if ( Carried != None )
+		Carried.Setup(Self, H);
 }
 
 state Held
@@ -163,7 +236,7 @@ state Held
 		SetPhysics(PHYS_None);
 		SetCollision(false, false, false);
 		SetTimer(10.0, true);
-		DrawScale = Default.DrawScale * 0.66;
+		DrawScale = HeldRealScale;
 	}
 
 	function EndState()
@@ -172,21 +245,35 @@ state Held
 		DrawScale = Default.DrawScale;
 	}
 }
+
 defaultproperties
 {
 	Mesh=LodMesh'TreeNew'
 	CollisionHeight=48.000000
-	DrawScale=1.2
+	DrawScale=1.000000
+	PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)
+	Skin=None
 	bUnlit=False
 	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
 	AppliedTeam=255
+
 	TeamHue(0)=0
 	TeamHue(1)=170
 	TeamHue(2)=85
-	TeamHue(3)=40
-	
-	TeamBauble(0)=Texture'jrmxmasctf.Skins.benvmap00'
-	TeamBauble(1)=Texture'jrmxmasctf.Skins.benvmap01'
-	TeamBauble(2)=Texture'jrmxmasctf.Skins.benvmap02'
-	TeamBauble(3)=Texture'jrmxmasctf.Skins.benvmap03'
+	TeamHue(3)=35
+
+	BaubleL(0)=Texture'jrmxmasctf.Skins.bbl00'
+	BaubleL(1)=Texture'jrmxmasctf.Skins.bbl01'
+	BaubleL(2)=Texture'jrmxmasctf.Skins.bbl02'
+	BaubleL(3)=Texture'jrmxmasctf.Skins.bbl03'
+	BaubleL(4)=Texture'jrmxmasctf.Skins.bbl04'
+	BaubleD(0)=Texture'jrmxmasctf.Skins.bbd00'
+	BaubleD(1)=Texture'jrmxmasctf.Skins.bbd01'
+	BaubleD(2)=Texture'jrmxmasctf.Skins.bbd02'
+	BaubleD(3)=Texture'jrmxmasctf.Skins.bbd03'
+	BaubleD(4)=Texture'jrmxmasctf.Skins.bbd04'
+
+	HeldRealScale=0.010000
+	CarriedScale=1.000000
+	CarriedOffset=(X=0.000000,Y=0.000000,Z=24.000000)
 }

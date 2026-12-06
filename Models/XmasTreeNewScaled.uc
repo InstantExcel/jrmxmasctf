@@ -18,6 +18,9 @@ class XmasTreeNewScaled expands actor;
 #exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=Texture
 
+#exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=Texture
+
 defaultproperties
 {
     DrawType=DT_Mesh

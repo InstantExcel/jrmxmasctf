@@ -1,7 +1,7 @@
 //=============================================================================
 // XmasMutator - Christmas CTF / Domination / health pickups.
 //  * CTF: flags become trees via XmasFlagCatcher (SpawnNotify).
-//  * DOM: ControlPoints get the tree mesh + team skins.
+//  * DOM: XmasDomWatcher keeps ControlPoints as team-skinned trees.
 //  * Health pickups get present / candy cane meshes and new pickup sounds.
 //  * Team capture sounds (Red = Bells01, Blue = Bells02).
 // Meshes/textures are imported in XmasTree.uc; sounds are imported here.
@@ -18,11 +18,6 @@ class XmasMutator extends Mutator;
 // ---- Meshes (loaded at runtime in LoadAssets) ----
 var Mesh TreeMesh, VialMesh, MedBoxMesh, HealthPackMesh;
 var float TreeScale, VialScale, MedBoxScale, HealthPackScale;
-
-// ---- Tree skins for DOM control points: 0=red 1=blue 2=green 3=gold ----
-var Texture TreeSkins[4];
-var Texture TreeNeutralSkin;
-var Texture TreeBodyTex;      // slot 0 (tree + star)
 
 // ---- Sounds ----
 var Sound CaptureSoundRed, CaptureSoundBlue, AlarmSound, ReturnSound, TreeCaptureSound;
@@ -62,13 +57,6 @@ function LoadAssets()
 	MedBoxMesh      = LoadMesh("jrmxmasctf.PresentSmall");
 	HealthPackMesh  = LoadMesh("jrmxmasctf.PresentBig");
 
-	TreeBodyTex     = LoadTex("jrmxmasctf.Skins.Lospec500");
-	TreeNeutralSkin = LoadTex("jrmxmasctf.Skins.benvmap00");
-	TreeSkins[0]    = LoadTex("jrmxmasctf.Skins.benvmap00");   // -> TreeRed 
-	TreeSkins[1]    = LoadTex("jrmxmasctf.Skins.benvmap01");   // -> TreeBlue 
-	TreeSkins[2]    = LoadTex("jrmxmasctf.Skins.benvmap02");   // -> TreeGreen 
-	TreeSkins[3]    = LoadTex("jrmxmasctf.Skins.benvmap03");   // -> Yellow 
-
 	CaptureSoundRed  = LoadSnd("jrmxmasctf.CTF.CapSoundBells01");
 	CaptureSoundBlue = LoadSnd("jrmxmasctf.CTF.CapSoundBells02");
 	TreeCaptureSound = LoadSnd("jrmxmasctf.DOM.jrmctrltake01");
@@ -80,6 +68,7 @@ function PostBeginPlay()
 {
 	local XmasFlagCatcher FC;
 	local CTFGame CG;
+	local XmasDomWatcher DW;
 
 	Super.PostBeginPlay();
 	Level.Game.RegisterMessageMutator(Self);
@@ -97,16 +86,20 @@ function PostBeginPlay()
 }
 
 
-	Log("XmasMutator active. TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
+	// Domination: a replicated watcher keeps the control points as trees
+	if ( Level.Game.IsA('Domination') )
+	{
+		DW = Spawn(class'XmasDomWatcher');
+		if ( DW == None )
+			Log("XmasMutator: could not spawn XmasDomWatcher");
+	}
 
-	SetTimer(0.5, True);
+	Log("XmasMutator active. TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 {
-	if ( Other.IsA('ControlPoint') )
-		Restyle(Other, TreeMesh, TreeScale);
-	else if ( Other.IsA('HealthVial') )
+	if ( Other.IsA('HealthVial') )
 		RestylePickup(Pickup(Other), VialMesh, VialScale, VialSound);
 	else if ( Other.IsA('MedBox') )
 		RestylePickup(Pickup(Other), MedBoxMesh, MedBoxScale, MedBoxSound);
@@ -135,34 +128,6 @@ function RestylePickup(Pickup P, Mesh M, float Scale, Sound S)
 	}
 	if ( S != None )
 		P.PickupSound = S;
-}
-
-// Team-skin the DOM trees whenever ownership changes.
-function Timer()
-{
-	local ControlPoint CP;
-	local int T;
-
-	if ( TreeMesh == None ) return;
-
-	foreach AllActors(class'ControlPoint', CP)
-	{
-		T = 255;
-		// VERIFY: check ControlPoint.uc for the exact "who owns me" variable.
-		if ( CP.Controller != None && CP.Controller.PlayerReplicationInfo != None )
-			T = CP.Controller.PlayerReplicationInfo.Team;
-
-		// Skin would override the whole mesh - keep it empty, force slot 0, team-colour slot 1
-		CP.Skin = None;
-		CP.MultiSkins[0] = TreeBodyTex;
-		if ( T < 4 && TreeSkins[T] != None )
-			CP.MultiSkins[1] = TreeSkins[T];
-		else
-			CP.MultiSkins[1] = TreeNeutralSkin;
-
-		if ( CP.AnimSequence != 'Wind' )
-			CP.LoopAnim('Wind', 1.0);
-	}
 }
 
 defaultproperties
