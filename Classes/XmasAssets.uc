@@ -24,9 +24,6 @@ class XmasAssets extends Object;
 #exec MESHMAP NEW MESHMAP=Tree MESH=Tree
 #exec MESHMAP SCALE MESHMAP=Tree X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
-#exec MESHMAP SETTEXTURE MESHMAP=Tree NUM=0 TEXTURE=Texture
-
 // :: HealtPack/ Multi-Present:: 
 
 #exec MESH IMPORT MESH=PresentBig ANIVFILE=Models\xmaspressiesmall_a.3d DATAFILE=Models\xmaspressiesmall_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
@@ -38,8 +35,6 @@ class XmasAssets extends Object;
 #exec MESHMAP NEW MESHMAP=PresentBig MESH=PresentBig
 #exec MESHMAP SCALE MESHMAP=PresentBig X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
-#exec MESHMAP SETTEXTURE MESHMAP=PresentBig NUM=0 TEXTURE=Texture
 
 // :: Medbox / Single Present:: 
 
@@ -62,13 +57,15 @@ class XmasAssets extends Object;
 #exec MESHMAP NEW MESHMAP=Cane MESH=Cane
 #exec MESHMAP SCALE MESHMAP=Cane X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
-#exec MESHMAP SETTEXTURE MESHMAP=Cane NUM=0 TEXTURE=Texture
 
 //#exec TEXTURE IMPORT NAME=Texture FILE=Textures\Texture.PCX GROUP=Skins FLAGS=2
 //#exec MESHMAP SETTEXTURE MESHMAP=Tree NUM=0 TEXTURE=Texture
 
+#exec TEXTURE IMPORT NAME=GenericTree FILE=TEXTURES\LoSpec500.bmp GROUP=Skins
 
+#exec MESHMAP SETTEXTURE MESHMAP=Tree NUM=0 TEXTURE=GenericTree
+#exec MESHMAP SETTEXTURE MESHMAP=Cane NUM=0 TEXTURE=GenericTree
+#exec MESHMAP SETTEXTURE MESHMAP=PresentBig NUM=0 TEXTURE=GenericTree
 
 // Repeat the same block for: XmasFlag, XmasFlagBase, XmasVial, XmasMedBox, XmasHealthPack
 
@@ -84,10 +81,10 @@ class XmasAssets extends Object;
 
 #exec AUDIO IMPORT FILE=SOUNDS\CapSoundBells01.wav	NAME=CapSoundBells01 GROUP=CTF
 #exec AUDIO IMPORT FILE=SOUNDS\CapSoundBells02.wav	NAME=CapSoundBells02 GROUP=CTF
-#exec AUDIO IMPORT FILE=SOUNDS\jrmctrltake01.wav	NAME=jrmctrltake01 GROUP=CTF
-#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab01.wav		NAME=HealthGrab01 GROUP=CTF
-#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab02.wav		NAME=HealthGrab02 GROUP=CTF
-#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab03.wav		NAME=HealthGrab03 GROUP=CTF
+#exec AUDIO IMPORT FILE=SOUNDS\jrmctrltake01.wav	NAME=jrmctrltake01 GROUP=DOM
+#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab01.wav		NAME=HealthGrab01 GROUP=Health
+#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab02.wav		NAME=HealthGrab02 GROUP=Health
+#exec AUDIO IMPORT FILE=SOUNDS\HealthGrab03.wav		NAME=HealthGrab03 GROUP=Health
 
 //#exec AUDIO IMPORT FILE=SOUNDS\FlagCapture.wav NAME=FlagCapture GROUP=CTF
 //#exec AUDIO IMPORT FILE=SOUNDS\FlagAlarm.wav   NAME=FlagAlarm   GROUP=CTF
