@@ -18,7 +18,7 @@ simulated function Setup(CTFFlag F, Pawn P)
 	Mesh = F.Mesh;
 	DrawScale = class'XmasTree'.default.CarriedScale;
 	MultiSkins[0] = F.MultiSkins[0];
-	MultiSkins[1] = F.MultiSkins[1];
+	Texture = F.Texture;               // env-map texture (slot 1)
 	MultiSkins[2] = F.MultiSkins[2];
 	LoopAnim('Wind', 1.0);
 	SetLocation(P.Location + Offset);
@@ -48,4 +48,5 @@ defaultproperties
 	bOwnerNoSee=True
 	bUnlit=False
 	AmbientGlow=0
+	LODBias=3.000000
 }

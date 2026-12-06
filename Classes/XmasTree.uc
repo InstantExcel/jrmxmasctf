@@ -72,7 +72,8 @@ class XmasTree expands CTFFlag;
 #exec MESHMAP SETTEXTURE MESHMAP=Cane         NUM=0 TEXTURE=GenericTree
 
 
-var Texture BaubleL[5];      // MultiSkins[1]: bbl00..bbl04  (index = team, 4 = no team)
+var Texture BaubleL[5];      // slot 1 = env-mapped baubles: goes in the actor's TEXTURE property, NOT MultiSkins[1]
+                             // bbl00..bbl04 (index = team, 4 = no team)
 var Texture BaubleD[5];      // MultiSkins[2]: bbd00..bbd04
 var byte    TeamHue[4];      // light colour per team (UT hue: 0=red 85=green 170=blue)
 var byte    AppliedTeam;     // last team we styled for (255 = not yet)
@@ -98,8 +99,10 @@ static function StyleActor(Actor A, int Idx)
 {
 	A.Skin = None;                         // Skin would override every slot
 	A.MultiSkins[0] = default.BodyTex;
-	A.MultiSkins[1] = default.BaubleL[Idx];
+	A.MultiSkins[1] = None;                // env-mapped polys ignore this slot...
+	A.Texture = default.BaubleL[Idx];      // ...and take the actor's Texture instead
 	A.MultiSkins[2] = default.BaubleD[Idx];
+	A.LODBias = default.LODBias;
 	A.bUnlit = False;                      // stock flag/CP are unlit: use per-polygon flags instead
 	A.bMeshEnviroMap = False;              // stock CP env-maps the WHOLE mesh
 }
@@ -254,6 +257,8 @@ defaultproperties
 	PrePivot=(X=0.000000,Y=0.000000,Z=0.000000)
 	Skin=None
 	bUnlit=False
+	LODBias=3.000000
+	Texture=Texture'jrmxmasctf.Skins.bbl04'
 	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
 	AppliedTeam=255
 
