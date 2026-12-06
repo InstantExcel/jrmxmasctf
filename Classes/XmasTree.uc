@@ -10,8 +10,9 @@ class XmasTree expands CTFFlag;
 #exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
 #exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
 
-#exec MESH SEQUENCE MESH=TreeNew SEQ=ALL    STARTFRAME=0 NUMFRAMES=12 RATE=24
-#exec MESH SEQUENCE MESH=TreeNew SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=TreeNew SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=TreeNew SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=TreeNew SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
 
 #exec MESHMAP NEW MESHMAP=TreeNew MESH=TreeNew
 #exec MESHMAP SCALE MESHMAP=TreeNew X=0.1 Y=0.1 Z=0.2
@@ -64,6 +65,8 @@ class XmasTree expands CTFFlag;
 var Texture TeamBauble[4];   // MultiSkins[1] per team: 0=red 1=blue 2=green 3=gold
 var byte    TeamHue[4];      // light colour per team (UT hue: 0=red 85=green 170=blue)
 var byte    AppliedTeam;     // last team we styled for (255 = not yet)
+var Texture BodyTex;         // slot 0 (tree + star) - forced so no stock team Skin can override it
+var FlagBase MyBase;         // this team's flag base (cached)
 
 
 function PostBeginPlay()
@@ -82,8 +85,24 @@ function PostBeginPlay()
 simulated event Tick(float DeltaTime)
 {
 	Super.Tick(DeltaTime);
+
 	if ( Team != AppliedTeam )
 		ApplyTeam();
+
+	// Skin overrides EVERY slot that has no MultiSkin, so a stock team Skin turns the
+	// whole tree red/blue. Keep it empty, and keep the wind animation running.
+	if ( Skin != None )
+		Skin = None;
+	if ( AnimSequence != 'Wind' )
+		LoopAnim('Wind', 1.0);
+
+	if ( MyBase != None )
+	{
+		if ( MyBase.Skin != None )
+			MyBase.Skin = None;
+		if ( MyBase.AnimSequence != 'Wind' )
+			MyBase.LoopAnim('Wind', 1.0);
+	}
 }
 
 simulated function ApplyTeam()
@@ -93,25 +112,32 @@ simulated function ApplyTeam()
 
 	AppliedTeam = Team;
 	T = Min(Team, 3);
+	Log("XmasTree "$Self$": team "$Team$" bauble "$TeamBauble[T]);
 
-	// Team colour on the baubles
+	Skin = None;
+	MultiSkins[0] = BodyTex;                 // tree + star: never changes
 	if ( TeamBauble[T] != None )
-		MultiSkins[1] = TeamBauble[T];
+		MultiSkins[1] = TeamBauble[T];       // baubles: team colour
 
 	// Team light (this is also what the flag carrier glows with)
 	LightHue = TeamHue[T];
 
 	// Give this team's flag base the same tree
+	MyBase = None;
 	if ( Mesh != None )
 	{
 		foreach AllActors(class'FlagBase', FB)
 			if ( FB.Team == Team )
 			{
+				MyBase = FB;
 				FB.DrawType = DT_Mesh;
 				FB.Mesh = Mesh;
 				FB.bUnlit = False;
+				FB.Skin = None;
+				FB.MultiSkins[0] = BodyTex;
 				if ( TeamBauble[T] != None )
 					FB.MultiSkins[1] = TeamBauble[T];
+				FB.LoopAnim('Wind', 1.0);
 			}
 	}
 }
@@ -152,6 +178,7 @@ defaultproperties
 	CollisionHeight=48.000000
 	DrawScale=1.2
 	bUnlit=False
+	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
 	AppliedTeam=255
 	TeamHue(0)=0
 	TeamHue(1)=170

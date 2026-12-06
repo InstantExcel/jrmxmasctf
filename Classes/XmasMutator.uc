@@ -22,6 +22,7 @@ var float TreeScale, VialScale, MedBoxScale, HealthPackScale;
 // ---- Tree skins for DOM control points: 0=red 1=blue 2=green 3=gold ----
 var Texture TreeSkins[4];
 var Texture TreeNeutralSkin;
+var Texture TreeBodyTex;      // slot 0 (tree + star)
 
 // ---- Sounds ----
 var Sound CaptureSoundRed, CaptureSoundBlue, AlarmSound, ReturnSound, TreeCaptureSound;
@@ -61,6 +62,7 @@ function LoadAssets()
 	MedBoxMesh      = LoadMesh("jrmxmasctf.PresentSmall");
 	HealthPackMesh  = LoadMesh("jrmxmasctf.PresentBig");
 
+	TreeBodyTex     = LoadTex("jrmxmasctf.Skins.Lospec500");
 	TreeNeutralSkin = LoadTex("jrmxmasctf.Skins.benvmap00");
 	TreeSkins[0]    = LoadTex("jrmxmasctf.Skins.benvmap00");   // -> TreeRed 
 	TreeSkins[1]    = LoadTex("jrmxmasctf.Skins.benvmap01");   // -> TreeBlue 
@@ -150,10 +152,16 @@ function Timer()
 		if ( CP.Controller != None && CP.Controller.PlayerReplicationInfo != None )
 			T = CP.Controller.PlayerReplicationInfo.Team;
 
+		// Skin would override the whole mesh - keep it empty, force slot 0, team-colour slot 1
+		CP.Skin = None;
+		CP.MultiSkins[0] = TreeBodyTex;
 		if ( T < 4 && TreeSkins[T] != None )
 			CP.MultiSkins[1] = TreeSkins[T];
 		else
 			CP.MultiSkins[1] = TreeNeutralSkin;
+
+		if ( CP.AnimSequence != 'Wind' )
+			CP.LoopAnim('Wind', 1.0);
 	}
 }
 
