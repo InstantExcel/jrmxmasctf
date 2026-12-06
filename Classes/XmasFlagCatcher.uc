@@ -1,52 +1,41 @@
 //=============================================================================
-// XmasFlagCatcher - swaps every CTF flag for a tree as it spawns, and gives
-// the matching FlagBase the tree's mesh/skin. (Same method as Capture the Tree.)
+// XmasFlagCatcher - swaps each stock CTF flag for an XmasTree as it spawns.
+// Team colour, light and flag-base styling are done by XmasTree itself.
 //=============================================================================
 class XmasFlagCatcher extends SpawnNotify;
 
+var Mesh TreeMesh;
+
 simulated event Actor SpawnNotification(Actor A)
 {
-	local FlagBase FB, T;
 	local vector L;
 	local rotator R;
-	local byte TeamNum;
+	local Actor NewFlag;
 
 	if ( A.IsA('CTFFlag') && !A.IsA('XmasTree') )
 	{
+		if ( TreeMesh == None )
+			TreeMesh = Mesh(DynamicLoadObject("jrmxmasctf.XmasTreeM", class'Mesh', true));
+		if ( TreeMesh == None )
+		{
+			Log("XmasFlagCatcher: tree mesh not found - leaving the stock flag alone");
+			return A;
+		}
+
 		L = A.Location;
 		R = A.Rotation;
+		A.Destroy();
 
-		if ( A.IsA('RedFlag') )
+		NewFlag = Spawn(class'XmasTree',,, L, R);
+		if ( NewFlag == None )
 		{
-			TeamNum = 0;
-			A.Destroy();
-			A = Spawn(class'XmasTreeRed',,, L, R);
-		}
-		else
-		{
-			TeamNum = 1;
-			A.Destroy();
-			A = Spawn(class'XmasTreeBlue',,, L, R);
-		}
-
-		if ( A == None )
-		{
-			Log("XmasFlagCatcher: couldn't spawn tree flag for team "$TeamNum);
+			Log("XmasFlagCatcher: couldn't spawn XmasTree");
 			return None;
 		}
+		if ( NewFlag.Mesh == None )
+			NewFlag.Mesh = TreeMesh;
 
-		foreach AllActors(class'FlagBase', T)
-			if ( T.Team == TeamNum )
-				FB = T;
-
-		Log("XmasFlagCatcher: base "$FB$" mesh "$A.Mesh);
-
-		if ( FB != None )
-		{
-			FB.Mesh = A.Mesh;
-			FB.Skin = A.Skin;
-			FB.bUnlit = true;
-		}
+		return NewFlag;
 	}
 
 	return A;

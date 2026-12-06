@@ -56,14 +56,16 @@ function Sound LoadSnd(string N)
 
 function LoadAssets()
 {
-	TreeMesh        = LoadMesh("jrmxmasctf.XmasTreeM");
+	TreeMesh        = LoadMesh("jrmxmasctf.TreeNew");
 	VialMesh        = LoadMesh("jrmxmasctf.Cane");
 	MedBoxMesh      = LoadMesh("jrmxmasctf.PresentSmall");
 	HealthPackMesh  = LoadMesh("jrmxmasctf.PresentBig");
 
-	TreeNeutralSkin = LoadTex("jrmxmasctf.Skins.GenericTree");
-	TreeSkins[0]    = LoadTex("jrmxmasctf.Skins.GenericTree");   // -> TreeRed later
-	TreeSkins[1]    = LoadTex("jrmxmasctf.Skins.GenericTree");   // -> TreeBlue later
+	TreeNeutralSkin = LoadTex("jrmxmasctf.Skins.benvmap00");
+	TreeSkins[0]    = LoadTex("jrmxmasctf.Skins.benvmap00");   // -> TreeRed 
+	TreeSkins[1]    = LoadTex("jrmxmasctf.Skins.benvmap01");   // -> TreeBlue 
+	TreeSkins[2]    = LoadTex("jrmxmasctf.Skins.benvmap02");   // -> TreeGreen 
+	TreeSkins[3]    = LoadTex("jrmxmasctf.Skins.benvmap03");   // -> Yellow 
 
 	CaptureSoundRed  = LoadSnd("jrmxmasctf.CTF.CapSoundBells01");
 	CaptureSoundBlue = LoadSnd("jrmxmasctf.CTF.CapSoundBells02");
@@ -79,6 +81,16 @@ function PostBeginPlay()
 	Super.PostBeginPlay();
 	Level.Game.RegisterMessageMutator(Self);
 	LoadAssets();
+
+	if ( Level.Game.IsA('CTFGame') )
+{
+	CG = CTFGame(Level.Game);
+	if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
+	if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
+	if ( ReturnSound      != None ) CG.ReturnSound     = ReturnSound;
+	FC = Spawn(class'XmasFlagCatcher');
+}
+
 
 	Log("XmasMutator active. TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
 
@@ -147,40 +159,6 @@ function Timer()
 		else
 			CP.Skin = TreeNeutralSkin;
 	}
-}
-
-// Team capture / alarm sounds (per receiver).
-function bool MutatorBroadcastLocalizedMessage(Actor Sender, Pawn Receiver,
-	out class<LocalMessage> Message, out optional int Switch,
-	out optional PlayerReplicationInfo RelatedPRI_1,
-	out optional PlayerReplicationInfo RelatedPRI_2,
-	out optional Object OptionalObject)
-{
-	local PlayerPawn PP;
-
-	PP = PlayerPawn(Receiver);
-	if ( PP != None && ClassIsChildOf(Message, class'CTFMessage') )
-	{
-		if ( Switch == SwCapture )
-		{
-			// RelatedPRI_1 = capturing player. Team 0 = Red, 1 = Blue.
-			if ( RelatedPRI_1 != None )
-			{
-				if ( RelatedPRI_1.Team == 0 && CaptureSoundRed != None )
-					PP.ClientPlaySound(CaptureSoundRed, True);
-				else if ( RelatedPRI_1.Team == 1 && CaptureSoundBlue != None )
-					PP.ClientPlaySound(CaptureSoundBlue, True);
-			}
-		}
-		else if ( Switch == SwReturn && ReturnSound != None )
-			PP.ClientPlaySound(ReturnSound, True);
-		else if ( (Switch == SwDrop || Switch == SwTaken) && AlarmSound != None )
-			PP.ClientPlaySound(AlarmSound, True);
-	}
-
-	if ( NextMessageMutator != None )
-		return NextMessageMutator.MutatorBroadcastLocalizedMessage(Sender, Receiver, Message, Switch, RelatedPRI_1, RelatedPRI_2, OptionalObject);
-	return True;
 }
 
 defaultproperties
