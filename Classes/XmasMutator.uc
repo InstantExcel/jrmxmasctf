@@ -30,18 +30,48 @@ var Sound VialSound, MedBoxSound, HealthPackSound;
 // ---- CTFMessage switch numbers (VERIFY against Botpack\Classes\CTFMessage.uc) ----
 var int SwCapture, SwReturn, SwDrop, SwTaken;
 
-function LoadAssets()
+function Mesh LoadMesh(string N)
 {
-	TreeMesh        = class'XmasTree'.default.Mesh;
-	TreeNeutralSkin = class'XmasTree'.default.Skin;
-	TreeSkins[0]    = class'XmasTreeRed'.default.Skin;
-	TreeSkins[1]    = class'XmasTreeBlue'.default.Skin;
-
-	VialMesh       = Mesh(DynamicLoadObject("jrmxmasctf.Cane", class'Mesh'));
-	MedBoxMesh     = Mesh(DynamicLoadObject("jrmxmasctf.PresentSmall", class'Mesh'));
-	HealthPackMesh = Mesh(DynamicLoadObject("jrmxmasctf.PresentBig", class'Mesh'));
+	local Mesh M;
+	M = Mesh(DynamicLoadObject(N, class'Mesh', true));   // true = no error if missing
+	if ( M == None ) Log("XmasMutator: FAILED to load mesh "$N);
+	return M;
 }
 
+function Texture LoadTex(string N)
+{
+	local Texture T;
+	T = Texture(DynamicLoadObject(N, class'Texture', true));
+	if ( T == None ) Log("XmasMutator: FAILED to load texture "$N);
+	return T;
+}
+
+function Sound LoadSnd(string N)
+{
+	local Sound S;
+	S = Sound(DynamicLoadObject(N, class'Sound', true));
+	if ( S == None ) Log("XmasMutator: FAILED to load sound "$N);
+	return S;
+}
+
+function LoadAssets()
+{
+	TreeMesh        = LoadMesh("jrmxmasctf.XmasTreeM");
+	VialMesh        = LoadMesh("jrmxmasctf.Cane");
+	MedBoxMesh      = LoadMesh("jrmxmasctf.PresentSmall");
+	HealthPackMesh  = LoadMesh("jrmxmasctf.PresentBig");
+
+	TreeNeutralSkin = LoadTex("jrmxmasctf.Skins.GenericTree");
+	TreeSkins[0]    = LoadTex("jrmxmasctf.Skins.GenericTree");   // -> TreeRed later
+	TreeSkins[1]    = LoadTex("jrmxmasctf.Skins.GenericTree");   // -> TreeBlue later
+
+	CaptureSoundRed  = LoadSnd("jrmxmasctf.CTF.CapSoundBells01");
+	CaptureSoundBlue = LoadSnd("jrmxmasctf.CTF.CapSoundBells02");
+	TreeCaptureSound = LoadSnd("jrmxmasctf.DOM.jrmctrltake01");
+	VialSound        = LoadSnd("jrmxmasctf.Health.HealthGrab01");
+	MedBoxSound      = LoadSnd("jrmxmasctf.Health.HealthGrab02");
+	HealthPackSound  = LoadSnd("jrmxmasctf.Health.HealthGrab03");
+}
 function PostBeginPlay()
 {
 	local XmasFlagCatcher FC;
@@ -81,7 +111,7 @@ function Restyle(Actor A, Mesh M, float Scale)
 	if ( M == None ) return;
 	A.DrawType = DT_Mesh;
 	A.Mesh = M;
-	if ( Scale > 0 ) A.DrawScale = Scale;
+	//if ( Scale > 0 ) A.DrawScale = Scale;
 }
 
 function RestylePickup(Pickup P, Mesh M, float Scale, Sound S)
