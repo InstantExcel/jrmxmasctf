@@ -77,6 +77,7 @@ function LoadAssets()
 function PostBeginPlay()
 {
 	local XmasFlagCatcher FC;
+	local CTFGame CG;
 
 	Super.PostBeginPlay();
 	Level.Game.RegisterMessageMutator(Self);
@@ -89,17 +90,12 @@ function PostBeginPlay()
 	if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
 	if ( ReturnSound      != None ) CG.ReturnSound     = ReturnSound;
 	FC = Spawn(class'XmasFlagCatcher');
+	if ( FC == None )
+		Log("XmasMutator: could not spawn XmasFlagCatcher");
 }
 
 
 	Log("XmasMutator active. TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
-
-	if ( Level.Game.IsA('CTFGame') )
-	{
-		FC = Spawn(class'XmasFlagCatcher');
-		if ( FC == None )
-			Log("XmasMutator: could not spawn XmasFlagCatcher");
-	}
 
 	SetTimer(0.5, True);
 }
@@ -155,9 +151,9 @@ function Timer()
 			T = CP.Controller.PlayerReplicationInfo.Team;
 
 		if ( T < 4 && TreeSkins[T] != None )
-			CP.Skin = TreeSkins[T];
+			CP.MultiSkins[1] = TreeSkins[T];
 		else
-			CP.Skin = TreeNeutralSkin;
+			CP.MultiSkins[1] = TreeNeutralSkin;
 	}
 }
 

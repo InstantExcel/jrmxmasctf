@@ -15,7 +15,7 @@ simulated event Actor SpawnNotification(Actor A)
 	if ( A.IsA('CTFFlag') && !A.IsA('XmasTree') )
 	{
 		if ( TreeMesh == None )
-			TreeMesh = Mesh(DynamicLoadObject("jrmxmasctf.XmasTreeM", class'Mesh', true));
+			TreeMesh = Mesh(DynamicLoadObject("jrmxmasctf.TreeNew", class'Mesh', true));
 		if ( TreeMesh == None )
 		{
 			Log("XmasFlagCatcher: tree mesh not found - leaving the stock flag alone");

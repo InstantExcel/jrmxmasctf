@@ -5,15 +5,6 @@
 //=============================================================================
 class XmasTree expands CTFFlag;
 
-// ---- Christmas tree (flag, flag base, DOM control point) ----
-#exec MESH IMPORT MESH=XmasTreeM ANIVFILE=Models\xmastree_a.3d DATAFILE=Models\xmastree_d.3d X=0 Y=0 Z=0 
-#exec MESH ORIGIN MESH=XmasTreeM X=0 Y=0 Z=-2 YAW=-64 PITCH=0 ROLL=0
-#exec MESH SEQUENCE MESH=XmasTreeM SEQ=All   STARTFRAME=0 NUMFRAMES=1
-#exec MESH SEQUENCE MESH=XmasTreeM SEQ=Still STARTFRAME=0 NUMFRAMES=1
-#exec MESH SEQUENCE MESH=XmasTreeM SEQ=pflag STARTFRAME=0 NUMFRAMES=1
-#exec MESHMAP NEW   MESHMAP=XmasTreeM MESH=XmasTreeM
-#exec MESHMAP SCALE MESHMAP=XmasTreeM X=0.1 Y=0.1 Z=0.2
-
 // Re-scaled Tree 
 
 #exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
@@ -24,18 +15,19 @@ class XmasTree expands CTFFlag;
 
 #exec MESHMAP NEW MESHMAP=TreeNew MESH=TreeNew
 #exec MESHMAP SCALE MESHMAP=TreeNew X=0.1 Y=0.1 Z=0.2
+#exec MESH SEQUENCE MESH=TreeNew SEQ=pflag STARTFRAME=0 NUMFRAMES=1 RATE=24
 
-#exec TEXTURE IMPORT NAME=Lospec500 FILE=Textures\LoSpec500.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=Lospec500 FILE=Textures\LoSpec500.bmp GROUP=Skins
+
+#exec TEXTURE IMPORT NAME=benvmap00 FILE=Textures\benvmap00.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=benvmap01 FILE=Textures\benvmap01.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=benvmap02 FILE=Textures\benvmap02.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=benvmap03 FILE=Textures\benvmap03.bmp GROUP=Skins
+
+// Slot 0 = tree + star (LoSpec500, never changes). Slot 1 = baubles (env map, team colour).
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=0 TEXTURE=Lospec500
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=Lospec500
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=benvmap00
 
-#exec TEXTURE IMPORT NAME=benvmap00 FILE=Textures\benvmap00.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=benvmap01 FILE=Textures\benvmap01.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=benvmap02 FILE=Textures\benvmap02.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=benvmap03 FILE=Textures\benvmap03.bmp GROUP=Skins FLAGS=2
-
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=benvmap00
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=3 TEXTURE=benvmap00
 
 
 // ---- Health pack (multi present) ----
@@ -64,7 +56,6 @@ class XmasTree expands CTFFlag;
 
 // ---- Textures (8-bit paletted .pcx) ----
 #exec TEXTURE IMPORT NAME=GenericTree FILE=Textures\GenericTree.pcx GROUP=Skins FLAGS=2
-#exec MESHMAP SETTEXTURE MESHMAP=XmasTreeM    NUM=0 TEXTURE=GenericTree
 #exec MESHMAP SETTEXTURE MESHMAP=PresentBig   NUM=0 TEXTURE=GenericTree
 #exec MESHMAP SETTEXTURE MESHMAP=PresentSmall NUM=0 TEXTURE=GenericTree
 #exec MESHMAP SETTEXTURE MESHMAP=Cane         NUM=0 TEXTURE=GenericTree
@@ -74,45 +65,16 @@ var Texture TeamBauble[4];   // MultiSkins[1] per team: 0=red 1=blue 2=green 3=g
 var byte    TeamHue[4];      // light colour per team (UT hue: 0=red 85=green 170=blue)
 var byte    AppliedTeam;     // last team we styled for (255 = not yet)
 
+
 function PostBeginPlay()
 {
 	Super(Actor).PostBeginPlay();
 
 	// Safety net: if the compile-time default failed to resolve, load it now.
 	if ( Mesh == None )
-		Mesh = Mesh(DynamicLoadObject("jrmxmasctf.XmasTreeM", class'Mesh', true));
+		Mesh = Mesh(DynamicLoadObject("jrmxmasctf.TreeNew", class'Mesh', true));
 	if ( Mesh == None )
-		Log("XmasTree: XmasTreeM mesh is missing from the package!");
-}
-state Held
-{
-	event FellOutOfWorld()
-	{
-	}
-
-	function Timer()
-	{
-		if ( Holder == None )
-			SendHome();
-	}
-
-	function BeginState()
-	{
-		bHeld = true;
-		bCollideWorld = false;
-		bKnownLocation = false;
-		HomeBase.PlayAlarm();
-		SetPhysics(PHYS_None);
-		SetCollision(false, false, false);
-		SetTimer(10.0, true);
-		DrawScale = 0.4;
-	}
-
-	function EndState()
-	{
-		bHeld = false;
-		DrawScale = 0.6;
-	}
+		Log("XmasTree: TreeNew mesh is missing from the package!");
 }
 
 // FlagBase sets Team AFTER the flag spawns, and Team replicates to clients later
@@ -175,21 +137,20 @@ state Held
 		SetPhysics(PHYS_None);
 		SetCollision(false, false, false);
 		SetTimer(10.0, true);
-		DrawScale = 0.4;
+		DrawScale = Default.DrawScale * 0.66;
 	}
 
 	function EndState()
 	{
 		bHeld = false;
-		DrawScale = 0.6;
+		DrawScale = Default.DrawScale;
 	}
 }
-
 defaultproperties
 {
 	Mesh=LodMesh'TreeNew'
 	CollisionHeight=48.000000
-	DrawScale =1.2;
+	DrawScale=1.2
 	bUnlit=False
 	AppliedTeam=255
 	TeamHue(0)=0
