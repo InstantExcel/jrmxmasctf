@@ -18,9 +18,17 @@ function PostBeginPlay()
 
 	Super.PostBeginPlay();
 
+	// Makes clients download this package (same call Team InstaGib uses for its own).
+	AddToPackageMap("jrmxmasctf");
+
+	Log("XmasMutator: started, game is "$Level.Game);
+
 	CG = CTFGame(Level.Game);
 	if ( CG == None )
+	{
+		Log("XmasMutator: not a CTFGame - idle");
 		return;                              // not a CTF game: do nothing
+	}
 
 	CG.CaptureSound[0] = CaptureSoundRed;    // index = capturing team (swap if reversed)
 	CG.CaptureSound[1] = CaptureSoundBlue;
@@ -30,7 +38,7 @@ function PostBeginPlay()
 	if ( X == None )
 		Spawn(class'XmasCTF');
 
-	Log("XmasMutator active on "$Level.Title$" ("$Level.Game$")");
+	Log("XmasMutator: CTF set-up done on "$Level.Title);
 }
 
 defaultproperties

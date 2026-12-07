@@ -58,6 +58,8 @@ var CTFFlag Flags[4];
 var FlagBase Bases[4];
 var XmasCarriedTree Carried[4];
 var float   ScanTimer;
+var int     LastF, LastB;
+var bool    bMeshWarned;
 
 simulated event Tick(float DeltaTime)
 {
@@ -67,7 +69,14 @@ simulated event Tick(float DeltaTime)
 	{
 		TreeMesh = Mesh(DynamicLoadObject("jrmxmasctf.TreeNew", class'Mesh', true));
 		if ( TreeMesh == None )
+		{
+			if ( !bMeshWarned )
+			{
+				bMeshWarned = true;
+				Log("XmasCTF: tree mesh jrmxmasctf.TreeNew not found - not touching anything");
+			}
 			return;                          // never touch an actor without a mesh to give it
+		}
 	}
 
 	ScanTimer -= DeltaTime;
@@ -103,6 +112,13 @@ simulated function Scan()
 	foreach AllActors(class'FlagBase', B)
 		if ( nB < 4 )
 			Bases[nB++] = B;
+
+	if ( nF != LastF || nB != LastB )
+	{
+		LastF = nF;
+		LastB = nB;
+		Log("XmasCTF: dressing "$nF$" flag(s) and "$nB$" base(s) (net mode "$Level.NetMode$")");
+	}
 }
 
 // Textures / lighting common to flags and bases
