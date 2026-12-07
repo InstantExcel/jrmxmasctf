@@ -1,7 +1,6 @@
 //=============================================================================
-// XmasCarriedTree - the tree you see on a flag carrier. Local-only visual
-// (spawned on every client by XmasTree), centred on the carrier's hitbox and
-// raised by XmasTree.CarriedOffset. The carrier doesn't see it in first person.
+// XmasCarriedTree - the tree you see on a flag carrier. A local-only visual,
+// centred on the carrier's hitbox. The carrier doesn't see it in first person.
 //=============================================================================
 class XmasCarriedTree extends Actor;
 
@@ -9,16 +8,16 @@ var CTFFlag Flag;
 var Pawn    Carrier;
 var vector  Offset;
 
-simulated function Setup(CTFFlag F, Pawn P)
+simulated function Setup(CTFFlag F, Pawn P, Mesh M, float S, vector Off)
 {
 	Flag = F;
 	Carrier = P;
-	Offset = class'XmasTree'.default.CarriedOffset;
+	Offset = Off;
 
-	Mesh = F.Mesh;
-	DrawScale = class'XmasTree'.default.CarriedScale;
+	Mesh = M;
+	DrawScale = S;
 	MultiSkins[0] = F.MultiSkins[0];
-	Texture = F.Texture;               // env-map texture (slot 1)
+	Texture = F.Texture;
 	MultiSkins[2] = F.MultiSkins[2];
 	LoopAnim('Wind', 1.0);
 	SetLocation(P.Location + Offset);
