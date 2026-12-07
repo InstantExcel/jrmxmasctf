@@ -111,7 +111,7 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 		TrackedFlag.DrawScale = 1.0;
 
 	// 2000 'gibbed' damage triggers UT99's full carcass/chunk explosion
-	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'gibbed');
+	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'Decapitated');
 }
 
 defaultproperties
