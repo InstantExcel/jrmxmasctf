@@ -132,6 +132,7 @@ simulated function DressBase(FlagBase B)
 simulated function DressFlag(CTFFlag F)
 {
 	local int T;
+	local rotator R;
 
 	T = Min(F.Team, 3);
 	Dress(F, T);
@@ -148,7 +149,10 @@ simulated function DressFlag(CTFFlag F)
 		if ( !F.bHome )                   // dropped: stay upright, no tumbling
 		{
 			F.RotationRate = rot(0, 0, 0);
-			F.SetRotation(rot(0, F.Rotation.Yaw, 0));
+			R = F.Rotation;
+			R.Pitch = 0;
+			R.Roll = 0;
+			F.SetRotation(R);
 		}
 	}
 }
