@@ -79,10 +79,12 @@ simulated event Tick(float DeltaTime)
 	UpdatePosition();
 }
 
-// Triggered whenever a hitscan trace or projectile hits the 16x16 star cylinder
+
+// Triggered ONLY on a direct hit to the 16x16 star cylinder (ignores all splash damage)
 event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Momentum, name DamageType)
 {
 	local int i;
+	local float HitDist;
 	local SparkBit SB;
 
 	if ( Role < ROLE_Authority || bStarTriggered )
@@ -93,6 +95,18 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 
 	// Ignore self-damage
 	if ( EventInstigator != None && EventInstigator == Carrier )
+		return;
+
+	// 1. Reject UT99 HurtRadius() splash calls:
+	//    - HurtRadius passes HitLocation == Location (HitDist == 0)
+	//    - Distant explosions pass HitLocation outside the 16x16 cylinder
+	HitDist = VSize(HitLocation - Location);
+	if ( HitDist < 1.0 || HitDist > CollisionRadius + 8.0 )
+		return;
+
+	// 2. Reject explosive splash damage types (even if a rocket detonates right next to the star)
+	if ( DamageType == 'RocketDeath' || DamageType == 'GrenadeDeath'
+		|| DamageType == 'RedeemerDeath' || DamageType == 'exploded' )
 		return;
 
 	bStarTriggered = True;
@@ -110,8 +124,8 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 	if ( TrackedFlag != None && !TrackedFlag.bDeleteMe )
 		TrackedFlag.DrawScale = 1.0;
 
-	// 2000 'gibbed' damage triggers UT99's full carcass/chunk explosion
-	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'Decapitated');
+	// Instant gib + carcass + kill credit
+	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'gibbed');
 }
 
 defaultproperties
