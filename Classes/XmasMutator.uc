@@ -42,19 +42,126 @@ class XmasMutator extends Mutator;
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=bbl04
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=bbd04
 
-
 var Sound CaptureSoundRed, CaptureSoundBlue;
+var Texture BodyTex;
+var Texture BaubleL[5];
+var Texture BaubleD[5];
+var byte TeamHue[4];
+var bool bInitialized;
 
 function PostBeginPlay()
 {
-    Super.PostBeginPlay();
+	local CTFGame CG;
 
-    AddToPackageMap("XmasMutator");
+	Super.PostBeginPlay();
 
+	if ( !bInitialized )
+	{
+		bInitialized = True;
+		if ( Level.Game != None && Level.Game.IsA('CTFGame') )
+		{
+			CG = CTFGame(Level.Game);
+			if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
+			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
+		}
+		SetTimer(0.1, True);
+	}
 }
 
+function AddMutator(Mutator M)
+{
+	if ( M == Self )
+		return;
+	if ( NextMutator == None )
+		NextMutator = M;
+	else
+		NextMutator.AddMutator(M);
+}
+
+function int SkinIdx(int T)
+{
+	if ( T < 0 || T > 3 )
+		return 4;
+	return T;
+}
+
+function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
+{
+	if ( A.Mesh != Mesh'TreeNew' )
+	{
+		A.DrawType = DT_Mesh;
+		A.Mesh = Mesh'TreeNew';
+	}
+	A.Skin = None;
+	A.MultiSkins[0] = BodyTex;
+	A.MultiSkins[1] = None;
+	A.Texture = BaubleL[Idx];
+	A.MultiSkins[2] = BaubleD[Idx];
+	A.LODBias = 3.0;
+	A.bUnlit = False;
+	A.bMeshEnviroMap = False;
+
+	if ( bCarried )
+	{
+		A.DrawScale = 0.75;
+		A.PrePivot = vect(36.0, 0.0, 48.0);
+	}
+	else
+	{
+		A.DrawScale = 1.0;
+		A.PrePivot = vect(0.0, 0.0, 0.0);
+	}
+
+	// Only call LoopAnim when sequence or speed changes so the animation doesn't reset every 0.1s
+	if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
+		A.LoopAnim('Wind', Rate);
+}
+
+function Timer()
+{
+	local CTFFlag F;
+	local FlagBase FB;
+	local int Idx;
+	local float Rate;
+
+	foreach AllActors(class'CTFFlag', F)
+	{
+		Idx = SkinIdx(F.Team);
+
+		if ( F.bHeld )
+			Rate = 2.0;                         // Fast when held
+		else if ( F.Physics == PHYS_Falling )
+			Rate = 4.0;                         // Fastest while falling
+		else
+			Rate = 0.4;                         // Slow when sitting at base or resting on ground
+
+		StyleAsTree(F, Idx, F.bHeld, Rate);
+		F.LightHue = TeamHue[Min(F.Team, 3)];
+	}
+
+	foreach AllActors(class'FlagBase', FB)
+	{
+		Idx = SkinIdx(FB.Team);
+		StyleAsTree(FB, Idx, False, 0.4);
+	}
+}
 defaultproperties
 {
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
+	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
+	TeamHue(0)=0
+	TeamHue(1)=170
+	TeamHue(2)=85
+	TeamHue(3)=35
+	BaubleL(0)=Texture'jrmxmasctf.Skins.bbl00'
+	BaubleL(1)=Texture'jrmxmasctf.Skins.bbl01'
+	BaubleL(2)=Texture'jrmxmasctf.Skins.bbl02'
+	BaubleL(3)=Texture'jrmxmasctf.Skins.bbl03'
+	BaubleL(4)=Texture'jrmxmasctf.Skins.bbl04'
+	BaubleD(0)=Texture'jrmxmasctf.Skins.bbd00'
+	BaubleD(1)=Texture'jrmxmasctf.Skins.bbd01'
+	BaubleD(2)=Texture'jrmxmasctf.Skins.bbd02'
+	BaubleD(3)=Texture'jrmxmasctf.Skins.bbd03'
+	BaubleD(4)=Texture'jrmxmasctf.Skins.bbd04'
 }
