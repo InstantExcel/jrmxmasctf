@@ -14,10 +14,12 @@ class XmasMutator extends Mutator;
 #exec AUDIO IMPORT FILE=Sounds\HealthGrab01.wav    NAME=HealthGrab01    GROUP=Health
 #exec AUDIO IMPORT FILE=Sounds\HealthGrab02.wav    NAME=HealthGrab02    GROUP=Health
 #exec AUDIO IMPORT FILE=Sounds\HealthGrab03.wav    NAME=HealthGrab03    GROUP=Health
+#exec AUDIO IMPORT FILE=Sounds\HealthGrab04.wav    NAME=HealthGrab04    GROUP=Health
+#exec AUDIO IMPORT FILE=Sounds\HealthGrab05.wav    NAME=HealthGrab05    GROUP=Health
 
 // ---- Meshes (loaded at runtime in LoadAssets) ----
 var Mesh TreeMesh, VialMesh, MedBoxMesh, HealthPackMesh;
-var float TreeScale, VialScale, MedBoxScale, HealthPackScale;
+var float VialScale, MedBoxScale, HealthPackScale;   // DrawScale of the health replacements
 
 // ---- Sounds ----
 var Sound CaptureSoundRed, CaptureSoundBlue, AlarmSound, ReturnSound, TreeCaptureSound;
@@ -25,6 +27,9 @@ var Sound VialSound, MedBoxSound, HealthPackSound;
 
 // ---- CTFMessage switch numbers (VERIFY against Botpack\Classes\CTFMessage.uc) ----
 var int SwCapture, SwReturn, SwDrop, SwTaken;
+
+
+var bool bIsCTF, bIsDOM;
 
 function Mesh LoadMesh(string N)
 {
@@ -64,37 +69,102 @@ function LoadAssets()
 	MedBoxSound      = LoadSnd("jrmxmasctf.Health.HealthGrab02");
 	HealthPackSound  = LoadSnd("jrmxmasctf.Health.HealthGrab03");
 }
-function PostBeginPlay()
-{
-	local XmasFlagCatcher FC;
-	local CTFGame CG;
-	local XmasDomWatcher DW;
 
-	Super.PostBeginPlay();
-	Level.Game.RegisterMessageMutator(Self);
+function PreBeginPlay()
+{
+	Super.PreBeginPlay();
 	LoadAssets();
-
-	if ( Level.Game.IsA('CTFGame') )
-{
-	CG = CTFGame(Level.Game);
-	if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
-	if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
-	if ( ReturnSound      != None ) CG.ReturnSound     = ReturnSound;
-	FC = Spawn(class'XmasFlagCatcher');
-	if ( FC == None )
-		Log("XmasMutator: could not spawn XmasFlagCatcher");
 }
 
+function PostBeginPlay()
+{
+	local CTFGame CG;
 
-	// Domination: a replicated watcher keeps the control points as trees
-	if ( Level.Game.IsA('Domination') )
+	Super.PostBeginPlay();
+
+	if ( Level.Game.IsA('CTFGame') )
 	{
-		DW = Spawn(class'XmasDomWatcher');
-		if ( DW == None )
-			Log("XmasMutator: could not spawn XmasDomWatcher");
+		bIsCTF = True;
+		CG = CTFGame(Level.Game);
+		if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
+		if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
+		if ( ReturnSound      != None ) CG.ReturnSound     = ReturnSound;
+	}
+	if ( Level.Game.IsA('Domination') )
+		bIsDOM = True;
+
+	EnsureHelpers();
+	SetTimer(1.0, True);
+
+	// One line per map: if this is missing from the log, the mutator was not loaded for that map.
+	Log("XmasMutator active on "$Level.Title$" ("$Level.Game$") CTF="$bIsCTF$" DOM="$bIsDOM$" TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
+}
+
+// Make sure the flag catcher / DOM watcher exist (respawn them if something removed them).
+function EnsureHelpers()
+{
+	local XmasFlagCatcher FC;
+	local XmasDomWatcher DW;
+	local bool bHave;
+
+	if ( bIsCTF )
+	{
+		foreach AllActors(class'XmasFlagCatcher', FC)
+		{
+			bHave = True;
+			break;
+		}
+		if ( !bHave )
+		{
+			Log("XmasMutator: (re)spawning XmasFlagCatcher");
+			if ( Spawn(class'XmasFlagCatcher') == None )
+				Log("XmasMutator: could not spawn XmasFlagCatcher");
+		}
 	}
 
-	Log("XmasMutator active. TreeMesh="$TreeMesh$" CaneMesh="$VialMesh);
+	bHave = False;
+	if ( bIsDOM )
+	{
+		foreach AllActors(class'XmasDomWatcher', DW)
+		{
+			bHave = True;
+			break;
+		}
+		if ( !bHave )
+		{
+			Log("XmasMutator: (re)spawning XmasDomWatcher");
+			if ( Spawn(class'XmasDomWatcher') == None )
+				Log("XmasMutator: could not spawn XmasDomWatcher");
+		}
+	}
+}
+
+// Stock code resets pickup scale (e.g. when an item respawns), so keep enforcing ours.
+function Timer()
+{
+	local Pickup P;
+
+	EnsureHelpers();
+
+	foreach AllActors(class'Pickup', P)
+	{
+		if ( P.IsA('HealthVial') )
+			FixScale(P, VialScale);
+		else if ( P.IsA('MedBox') )
+			FixScale(P, MedBoxScale);
+		else if ( P.IsA('HealthPack') )
+			FixScale(P, HealthPackScale);
+	}
+}
+
+function FixScale(Pickup P, float S)
+{
+	if ( S <= 0 )
+		return;
+	if ( P.DrawScale != S )
+		P.DrawScale = S;
+	if ( P.PickupViewScale != S )
+		P.PickupViewScale = S;
 }
 
 function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
@@ -109,14 +179,6 @@ function bool CheckReplacement(Actor Other, out byte bSuperRelevant)
 	return true;
 }
 
-function Restyle(Actor A, Mesh M, float Scale)
-{
-	if ( M == None ) return;
-	A.DrawType = DT_Mesh;
-	A.Mesh = M;
-	//if ( Scale > 0 ) A.DrawScale = Scale;
-}
-
 function RestylePickup(Pickup P, Mesh M, float Scale, Sound S)
 {
 	if ( P == None ) return;
@@ -124,7 +186,11 @@ function RestylePickup(Pickup P, Mesh M, float Scale, Sound S)
 	{
 		P.Mesh = M;
 		P.PickupViewMesh = M;
-		if ( Scale > 0 ) P.DrawScale = Scale;
+		if ( Scale > 0 )
+		{
+			P.DrawScale = Scale;
+			P.PickupViewScale = Scale;
+		}
 	}
 	if ( S != None )
 		P.PickupSound = S;
@@ -135,14 +201,13 @@ defaultproperties
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
 	TreeCaptureSound=Sound'jrmxmasctf.DOM.jrmctrltake01'
-	VialSound=Sound'jrmxmasctf.Health.HealthGrab01'
-	MedBoxSound=Sound'jrmxmasctf.Health.HealthGrab02'
-	HealthPackSound=Sound'jrmxmasctf.Health.HealthGrab03'
+	VialSound=Sound'jrmxmasctf.Health.HealthGrab04'
+	MedBoxSound=Sound'jrmxmasctf.Health.HealthGrab05'
+	HealthPackSound=Sound'jrmxmasctf.DOM.jrmctrltake01'
 
-	TreeScale=1.0
-	VialScale=1.0
-	MedBoxScale=1.0
-	HealthPackScale=1.0
+	VialScale=0.5
+	MedBoxScale=0.2
+	HealthPackScale=0.2
 	SwCapture=0
 	SwReturn=1
 	SwDrop=2

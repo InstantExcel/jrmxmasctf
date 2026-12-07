@@ -9,7 +9,8 @@
 class XmasDomWatcher extends ReplicationInfo;
 
 var ControlPoint Tracked[16];   // points we are styling (server fills, clients receive)
-var bool bScanned;
+var float ScanTimer;
+var bool  bIncludeHiddenPoints; // also tree-ify points the mapper hid (bSelfDisplayed=False)
 
 replication
 {
@@ -17,28 +18,57 @@ replication
 		Tracked;
 }
 
+// Server: pick up any control point we aren't tracking yet.
+function ScanPoints()
+{
+	local ControlPoint CP;
+	local int i, n;
+	local bool bKnown;
+
+	foreach AllActors(class'ControlPoint', CP)
+	{
+		bKnown = false;
+		for ( i = 0; i < 16; i++ )
+			if ( Tracked[i] == CP )
+				bKnown = true;
+		if ( bKnown )
+			continue;
+
+		if ( !CP.bSelfDisplayed && !bIncludeHiddenPoints )
+			continue;                         // mapper hid it on purpose
+
+		for ( n = 0; n < 16; n++ )
+			if ( Tracked[n] == None )
+				break;
+		if ( n >= 16 )
+			return;
+
+		CP.bSelfDisplayed = False;            // stops stock mesh/scale/light changes
+		CP.bHidden = False;
+		Tracked[n] = CP;
+		Log("XmasDomWatcher: tracking "$CP);
+	}
+}
+
 simulated event Tick(float DeltaTime)
 {
 	local ControlPoint CP;
-	local int i, Idx, n;
+	local int i, Idx;
 	local Mesh TreeMesh;
 
 	TreeMesh = class'XmasTree'.default.Mesh;
 	if ( TreeMesh == None )
 		return;
 
-	// Server, once: take over every point that the map shows.
-	if ( Role == ROLE_Authority && !bScanned )
+	// Server: scan now and every 3s (maps can add/enable points late)
+	if ( Role == ROLE_Authority )
 	{
-		bScanned = true;
-		foreach AllActors(class'ControlPoint', CP)
-			if ( CP.bSelfDisplayed && n < 16 )
-			{
-				CP.bSelfDisplayed = False;   // stops stock mesh/scale/light changes
-				CP.bHidden = False;
-				Tracked[n++] = CP;
-			}
-		Log("XmasDomWatcher: tracking "$n$" control point(s)");
+		ScanTimer -= DeltaTime;
+		if ( ScanTimer <= 0 )
+		{
+			ScanTimer = 3.0;
+			ScanPoints();
+		}
 	}
 
 	for ( i = 0; i < 16; i++ )
@@ -74,4 +104,5 @@ simulated event Tick(float DeltaTime)
 
 defaultproperties
 {
+	bIncludeHiddenPoints=True
 }

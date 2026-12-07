@@ -8,7 +8,7 @@ class XmasTree expands CTFFlag;
 // Re-scaled Tree 
 
 #exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
 #exec MESH SEQUENCE MESH=TreeNew SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
 #exec MESH SEQUENCE MESH=TreeNew SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
@@ -39,27 +39,25 @@ class XmasTree expands CTFFlag;
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=bbl04
 #exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=bbd04
 
-
-
 // ---- Health pack (multi present) ----
-#exec MESH IMPORT MESH=PresentBig ANIVFILE=Models\xmaspressiesmall_a.3d DATAFILE=Models\xmaspressiesmall_d.3d X=0 Y=0 Z=0 
-#exec MESH ORIGIN MESH=PresentBig X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
-#exec MESH SEQUENCE MESH=PresentBig SEQ=All   STARTFRAME=0 NUMFRAMES=1
-#exec MESH SEQUENCE MESH=PresentBig SEQ=Still STARTFRAME=0 NUMFRAMES=1
-#exec MESHMAP NEW   MESHMAP=PresentBig MESH=PresentBig
-#exec MESHMAP SCALE MESHMAP=PresentBig X=0.1 Y=0.1 Z=0.2
-
-// ---- Medbox (single present) ----
-#exec MESH IMPORT MESH=PresentSmall ANIVFILE=Models\xmaspressiebig_a.3d DATAFILE=Models\xmaspressiebig_d.3d X=0 Y=0 Z=0 
-#exec MESH ORIGIN MESH=PresentSmall X=0 Y=0 Z=-0.5 YAW=-64 PITCH=0 ROLL=0
+#exec MESH IMPORT MESH=PresentSmall ANIVFILE=Models\xmaspressiesmall_a.3d DATAFILE=Models\xmaspressiesmall_d.3d X=0 Y=0 Z=0 
+#exec MESH ORIGIN MESH=PresentSmall X=0 Y=0 Z=-384 YAW=-64 PITCH=0 ROLL=0
 #exec MESH SEQUENCE MESH=PresentSmall SEQ=All   STARTFRAME=0 NUMFRAMES=1
 #exec MESH SEQUENCE MESH=PresentSmall SEQ=Still STARTFRAME=0 NUMFRAMES=1
 #exec MESHMAP NEW   MESHMAP=PresentSmall MESH=PresentSmall
 #exec MESHMAP SCALE MESHMAP=PresentSmall X=0.1 Y=0.1 Z=0.2
 
+// ---- Medbox (single present) ----
+#exec MESH IMPORT MESH=PresentBig ANIVFILE=Models\xmaspressiebig_a.3d DATAFILE=Models\xmaspressiebig_d.3d X=0 Y=0 Z=0 
+#exec MESH ORIGIN MESH=PresentBig X=0 Y=0 Z=-256 YAW=-64 PITCH=0 ROLL=0
+#exec MESH SEQUENCE MESH=PresentBig SEQ=All   STARTFRAME=0 NUMFRAMES=1
+#exec MESH SEQUENCE MESH=PresentBig SEQ=Still STARTFRAME=0 NUMFRAMES=1
+#exec MESHMAP NEW   MESHMAP=PresentBig MESH=PresentBig
+#exec MESHMAP SCALE MESHMAP=PresentBig X=0.1 Y=0.1 Z=0.2
+
 // ---- Health vial (candy cane) ----
 #exec MESH IMPORT MESH=Cane ANIVFILE=Models\candycane_a.3d DATAFILE=Models\candycane_d.3d X=0 Y=0 Z=0 
-#exec MESH ORIGIN MESH=Cane X=0 Y=0 Z=-1 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=Cane X=0 Y=0 Z=-512 YAW=-64 PITCH=0 ROLL=0
 #exec MESH SEQUENCE MESH=Cane SEQ=All   STARTFRAME=0 NUMFRAMES=1
 #exec MESH SEQUENCE MESH=Cane SEQ=Still STARTFRAME=0 NUMFRAMES=1
 #exec MESHMAP NEW   MESHMAP=Cane MESH=Cane
@@ -67,8 +65,8 @@ class XmasTree expands CTFFlag;
 
 // ---- Textures (8-bit paletted .pcx) ----
 #exec TEXTURE IMPORT NAME=GenericTree FILE=Textures\GenericTree.pcx GROUP=Skins FLAGS=2
-#exec MESHMAP SETTEXTURE MESHMAP=PresentBig   NUM=0 TEXTURE=GenericTree
-#exec MESHMAP SETTEXTURE MESHMAP=PresentSmall NUM=0 TEXTURE=GenericTree
+#exec MESHMAP SETTEXTURE MESHMAP=PresentSmall   NUM=0 TEXTURE=GenericTree
+#exec MESHMAP SETTEXTURE MESHMAP=PresentBig NUM=0 TEXTURE=GenericTree
 #exec MESHMAP SETTEXTURE MESHMAP=Cane         NUM=0 TEXTURE=GenericTree
 
 
@@ -279,6 +277,6 @@ defaultproperties
 	BaubleD(4)=Texture'jrmxmasctf.Skins.bbd04'
 
 	HeldRealScale=0.010000
-	CarriedScale=1.000000
-	CarriedOffset=(X=0.000000,Y=0.000000,Z=24.000000)
+	CarriedScale=0.900000
+	CarriedOffset=(X=0.000000,Y=0.000000,Z=48.000000)
 }
