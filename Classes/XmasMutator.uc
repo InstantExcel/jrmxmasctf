@@ -84,6 +84,33 @@ function int SkinIdx(int T)
 		return 4;
 	return T;
 }
+// Add these helper functions to XmasMutator.uc:
+function Pawn FindFlagCarrier(CTFFlag F)
+{
+	local PlayerReplicationInfo PRI;
+
+	if ( F.Holder != None )
+		return F.Holder;
+
+	foreach AllActors(class'PlayerReplicationInfo', PRI)
+	{
+		if ( PRI.HasFlag == F && Pawn(PRI.Owner) != None )
+			return Pawn(PRI.Owner);
+	}
+	return None;
+}
+
+function bool HasCarriedVisual(CTFFlag F)
+{
+	local XmasCarriedVisual V;
+
+	foreach AllActors(class'XmasCarriedVisual', V)
+	{
+		if ( V.TrackedFlag == F && !V.bDeleteMe )
+			return True;
+	}
+	return False;
+}
 
 function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 {
@@ -100,27 +127,26 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 	A.LODBias = 3.0;
 	A.bUnlit = False;
 	A.bMeshEnviroMap = False;
+	A.PrePivot = vect(0.0, 0.0, 0.0);
 
 	if ( bCarried )
 	{
-		A.DrawScale = 0.75;
-		A.PrePivot = vect(36.0, 0.0, 48.0);
+		A.DrawScale = 0.01; // Hide the stock trailing flag while carried
 	}
 	else
 	{
 		A.DrawScale = 1.0;
-		A.PrePivot = vect(0.0, 0.0, 0.0);
+		if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
+			A.LoopAnim('Wind', Rate);
 	}
-
-	// Only call LoopAnim when sequence or speed changes so the animation doesn't reset every 0.1s
-	if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
-		A.LoopAnim('Wind', Rate);
 }
 
 function Timer()
 {
 	local CTFFlag F;
 	local FlagBase FB;
+	local Pawn Carrier;
+	local XmasCarriedVisual V;
 	local int Idx;
 	local float Rate;
 
@@ -129,13 +155,29 @@ function Timer()
 		Idx = SkinIdx(F.Team);
 
 		if ( F.bHeld )
-			Rate = 2.0;                         // Fast when held
-		else if ( F.Physics == PHYS_Falling )
-			Rate = 4.0;                         // Fastest while falling
+		{
+			StyleAsTree(F, Idx, True, 2.0);
+			if ( !HasCarriedVisual(F) )
+			{
+				Carrier = FindFlagCarrier(F);
+				if ( Carrier != None )
+				{
+					V = Spawn(class'XmasCarriedVisual', Carrier,, Carrier.Location);
+					if ( V != None )
+						V.Setup(F, Carrier, Idx);
+				}
+			}
+		}
 		else
-			Rate = 0.4;                         // Slow when sitting at base or resting on ground
+		{
+			if ( F.Physics == PHYS_Falling )
+				Rate = 4.0;
+			else
+				Rate = 0.4;
 
-		StyleAsTree(F, Idx, F.bHeld, Rate);
+			StyleAsTree(F, Idx, False, Rate);
+		}
+
 		F.LightHue = TeamHue[Min(F.Team, 3)];
 	}
 
@@ -145,11 +187,13 @@ function Timer()
 		StyleAsTree(FB, Idx, False, 0.4);
 	}
 }
+
 defaultproperties
 {
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
 	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
+	LODBias=7
 	TeamHue(0)=0
 	TeamHue(1)=170
 	TeamHue(2)=85
