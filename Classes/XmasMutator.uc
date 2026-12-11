@@ -8,7 +8,32 @@ class XmasMutator extends Mutator;
 
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells01.wav NAME=CapSoundBells01 GROUP=CTF
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
+#exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
 
+// :: New tree
+
+
+#exec MESH IMPORT MESH=MyNewTree ANIVFILE=Models\tree_painted_a.3d DATAFILE=Models\tree_painted_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=MyNewTree SEQ=ALL    STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=MyNewTree SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=MyNewTree MESH=MyNewTree
+#exec MESHMAP SCALE MESHMAP=MyNewTree X=0.1 Y=0.1 Z=0.2
+
+#exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=2
+#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=0 TEXTURE=newtree
+
+
+#exec TEXTURE IMPORT NAME=borball00 FILE=Textures\borball00.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=borball01 FILE=Textures\borball01.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=borball02 FILE=Textures\borball02.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=2
+#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
+
+// :: old tree for reference
 
 #exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
 #exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
@@ -114,16 +139,16 @@ function bool HasCarriedVisual(CTFFlag F)
 
 function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 {
-	if ( A.Mesh != Mesh'TreeNew' )
+	if ( A.Mesh != Mesh'MyNewTree' )
 	{
 		A.DrawType = DT_Mesh;
-		A.Mesh = Mesh'TreeNew';
+		A.Mesh = Mesh'MyNewTree';
 	}
 	A.Skin = None;
 	A.MultiSkins[0] = BodyTex;
-	A.MultiSkins[1] = None;
-	A.Texture = BaubleL[Idx];
-	A.MultiSkins[2] = BaubleD[Idx];
+	A.MultiSkins[1] = BaubleL[Idx];;
+	//A.Texture = BaubleL[Idx];
+	//A.MultiSkins[2] = BaubleD[Idx];
 	A.LODBias = 3.0;
 	A.bUnlit = False;
 	A.bMeshEnviroMap = False;
@@ -192,17 +217,17 @@ defaultproperties
 {
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
-	BodyTex=Texture'jrmxmasctf.Skins.Lospec500'
+	BodyTex=Texture'jrmxmasctf.Skins.newtree'
 	LODBias=7
 	TeamHue(0)=0
 	TeamHue(1)=170
 	TeamHue(2)=85
 	TeamHue(3)=35
-	BaubleL(0)=Texture'jrmxmasctf.Skins.bbl00'
-	BaubleL(1)=Texture'jrmxmasctf.Skins.bbl01'
-	BaubleL(2)=Texture'jrmxmasctf.Skins.bbl02'
-	BaubleL(3)=Texture'jrmxmasctf.Skins.bbl03'
-	BaubleL(4)=Texture'jrmxmasctf.Skins.bbl04'
+	BaubleL(0)=Texture'jrmxmasctf.Skins.borball00'
+	BaubleL(1)=Texture'jrmxmasctf.Skins.borball01'
+	BaubleL(2)=Texture'jrmxmasctf.Skins.borball02'
+	BaubleL(3)=Texture'jrmxmasctf.Skins.borball03'
+	BaubleL(4)=Texture'jrmxmasctf.Skins.borball04'
 	BaubleD(0)=Texture'jrmxmasctf.Skins.bbd00'
 	BaubleD(1)=Texture'jrmxmasctf.Skins.bbd01'
 	BaubleD(2)=Texture'jrmxmasctf.Skins.bbd02'

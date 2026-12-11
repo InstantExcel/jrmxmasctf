@@ -32,12 +32,10 @@ function Setup(CTFFlag F, Pawn P, int SkinIdx)
 simulated function ApplySkin(int SkinIdx)
 {
 	AppliedSkinIdx = SkinIdx;
-	Mesh = Mesh'TreeNew';
+	Mesh = Mesh'MyNewTree';
 	Skin = None;
 	MultiSkins[0] = class'XmasMutator'.default.BodyTex;
-	MultiSkins[1] = None;
-	Texture = class'XmasMutator'.default.BaubleL[SkinIdx];
-	MultiSkins[2] = class'XmasMutator'.default.BaubleD[SkinIdx];
+	MultiSkins[1] = class'XmasMutator'.default.BaubleL[SkinIdx];
 }
 
 simulated function UpdatePosition()
@@ -131,7 +129,7 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 defaultproperties
 {
 	DrawType=DT_Mesh
-	Mesh=Mesh'TreeNew'
+	Mesh=Mesh'MyNewTree'
 	DrawScale=0.95
 	LODBias=6.0
 	StarHeightOffset=128.0
