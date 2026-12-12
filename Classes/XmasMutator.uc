@@ -9,7 +9,7 @@ class XmasMutator extends Mutator;
 // :: New tree
 
 #exec MESH IMPORT MESH=MyNewTree ANIVFILE=Models\anim_tree_painted_a.3d DATAFILE=Models\anim_tree_painted_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-224 YAW=-64 PITCH=0 ROLL=0
 
 // NUMFRAMES must match the frame count in anim_tree_painted_a.3d (90 assumed - same as the old tree)
 #exec MESH SEQUENCE MESH=MyNewTree SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
@@ -36,8 +36,8 @@ class XmasMutator extends Mutator;
 #exec MESH IMPORT MESH=StarLessTree ANIVFILE=Models\StarLessTree_a.3d DATAFILE=Models\StarLessTree_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
 #exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
-#exec MESH SEQUENCE MESH=StarLessTree SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
-#exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=Wind    STARTFRAME=0 NUMFRAMES=1 RATE=24
 
 #exec MESHMAP NEW MESHMAP=StarLessTree MESH=StarLessTree
 #exec MESHMAP SCALE MESHMAP=StarLessTree X=0.1 Y=0.1 Z=0.2
@@ -115,6 +115,7 @@ function PostBeginPlay()
 			if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
 			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
 		}
+		Spawn(class'XmasMessagePatcher');
 		SpawnPotsForFloatingTrees();
 		SetTimer(0.1, True);
 	}
@@ -195,12 +196,19 @@ function EnforceVisuals()
 	}
 }
 
-function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
+function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool bStarless)
 {
-	if ( A.Mesh != Mesh'MyNewTree' )
+	local Mesh TargetMesh;
+
+	if ( bStarless )
+		TargetMesh = Mesh'StarLessTree';
+	else
+		TargetMesh = Mesh'MyNewTree';
+
+	if ( A.Mesh != TargetMesh )
 	{
 		A.DrawType = DT_Mesh;
-		A.Mesh = Mesh'MyNewTree';
+		A.Mesh = TargetMesh;
 	}
 	A.Skin = None;
 	A.MultiSkins[0] = BodyTex;
@@ -217,12 +225,11 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 	else
 	{
 		A.DrawScale = 1.0;
-		/*		if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
+		/* if ( !bStarless && (A.AnimSequence != 'Wind' || A.AnimRate != Rate) )
 			A.LoopAnim('Wind', Rate);
-			*/
+		*/
 	}
 }
-
 function Timer()
 {
 	local CTFFlag F;
@@ -242,14 +249,22 @@ function Timer()
 		F.LightHue = TeamHue[Min(F.Team, 3)];
 
 		if ( F.bHeld )
-			StyleAsTree(F, Idx, True, 2.0);      // shrinks the engine's trailing copy
+		{
+			if ( F.Team < 4 )
+				bStarPopped[F.Team] = 0; // Reset when picked up again
+			StyleAsTree(F, Idx, True, 2.0, False);
+		}
 		else
 		{
+			if ( F.bHome && F.Team < 4 )
+				bStarPopped[F.Team] = 0; // Reset when returned to base
+
 			if ( F.Physics == PHYS_Falling )
 				Rate = 4.0;
 			else
 				Rate = 0.4;
-			StyleAsTree(F, Idx, False, Rate);
+
+			StyleAsTree(F, Idx, False, Rate, (F.Team < 4 && bStarPopped[F.Team] == 1));
 		}
 
 		// The flag actor itself is only ever drawn while it lies dropped.

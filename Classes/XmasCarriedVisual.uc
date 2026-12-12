@@ -163,6 +163,7 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 	local int i;
 	local float HitDist;
 	local SparkBit SB;
+	local XmasMutator XM;
 
 	if ( Role < ROLE_Authority || bStarTriggered || !IsCarrying() )
 		return;
@@ -182,6 +183,15 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 		return;
 
 	bStarTriggered = True;
+	
+	Mesh = Mesh'StarLessTree';
+
+	foreach AllActors(class'XmasMutator', XM)
+	{
+		if ( TrackedFlag != None )
+			XM.NotifyStarPopped(TrackedFlag.Team);
+		break;
+	}
 
 	//Spawn(class'UT_Sparks',,, Location, rot(16384, 0, 0));
 	for ( i = 0; i < 8; i++ )
