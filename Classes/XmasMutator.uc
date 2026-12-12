@@ -33,6 +33,39 @@ class XmasMutator extends Mutator;
 #exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=2
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
 
+// :: old tree for reference
+
+#exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=TreeNew SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=TreeNew SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=TreeNew SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
+
+#exec MESHMAP NEW MESHMAP=TreeNew MESH=TreeNew
+#exec MESHMAP SCALE MESHMAP=TreeNew X=0.1 Y=0.1 Z=0.2
+#exec MESH SEQUENCE MESH=TreeNew SEQ=pflag STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec TEXTURE IMPORT NAME=Lospec500 FILE=Textures\LoSpec500.bmp GROUP=Skins
+
+
+#exec TEXTURE IMPORT NAME=bbd00 FILE=Textures\bbd00.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd01 FILE=Textures\bbd01.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd02 FILE=Textures\bbd02.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd03 FILE=Textures\bbd03.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbd04 FILE=Textures\bbd04.bmp GROUP=Skins
+
+#exec TEXTURE IMPORT NAME=bbl00 FILE=Textures\bbl00.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl01 FILE=Textures\bbl01.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl02 FILE=Textures\bbl02.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl03 FILE=Textures\bbl03.bmp GROUP=Skins
+#exec TEXTURE IMPORT NAME=bbl04 FILE=Textures\bbl04.bmp GROUP=Skins
+
+
+// Slot 0 = tree + star (LoSpec500). Slot 1 = bbl0N, slot 2 = bbd0N (N = team, 04 = no team).
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=0 TEXTURE=Lospec500
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=bbl04
+#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=bbd04
 
 var Sound CaptureSoundRed, CaptureSoundBlue;
 var Texture BodyTex;
@@ -40,8 +73,8 @@ var Texture BaubleL[5];
 var Texture BaubleD[5];
 var byte TeamHue[4];
 var bool bInitialized;
-var bool bTeamHasFlag[4];     // per-team bookkeeping for the one-tree-per-flag rule
-var bool bTeamHome[4];
+var byte bTeamHasFlag[4];     // per-team bookkeeping for the one-tree-per-flag rule (1 = yes). UnrealScript has no bool arrays.
+var byte bTeamHome[4];
 var CTFFlag KeptFlag[4];      // flags that already have a carried visual this pass
 var int NumKept;
 
@@ -170,8 +203,8 @@ function Timer()
 
 	for ( i = 0; i < 4; i++ )
 	{
-		bTeamHasFlag[i] = False;
-		bTeamHome[i] = False;
+		bTeamHasFlag[i] = 0;
+		bTeamHome[i] = 0;
 	}
 
 	foreach AllActors(class'CTFFlag', F)
@@ -195,8 +228,9 @@ function Timer()
 
 		if ( F.Team < 4 )
 		{
-			bTeamHasFlag[F.Team] = True;
-			bTeamHome[F.Team] = F.bHome;
+			bTeamHasFlag[F.Team] = 1;
+			if ( F.bHome )
+				bTeamHome[F.Team] = 1;
 		}
 	}
 
@@ -205,8 +239,8 @@ function Timer()
 		StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
 
 		// The base shows its tree only while its flag is home.
-		if ( FB.Team < 4 && bTeamHasFlag[FB.Team] )
-			FB.bHidden = !bTeamHome[FB.Team];
+		if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
+			FB.bHidden = ( bTeamHome[FB.Team] == 0 );
 	}
 
 	EnforceVisuals();
