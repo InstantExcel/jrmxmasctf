@@ -9,7 +9,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 // :: New tree
 
 #exec MESH IMPORT MESH=MyNewTree ANIVFILE=Models\anim_tree_painted_a.3d DATAFILE=Models\anim_tree_painted_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-256 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
 // NUMFRAMES must match the frame count in anim_tree_painted_a.3d (90 assumed - same as the old tree)
 #exec MESH SEQUENCE MESH=MyNewTree SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
@@ -30,11 +30,28 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
 
+
+// :: LOOOOOOOOOOOOONNG TREE for Flag Base :: 
+
+
+#exec MESH IMPORT MESH=LoooongTreee ANIVFILE=Models\tree_long_a.3d DATAFILE=Models\tree_long_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=LoooongTreee X=0 Y=0 Z=-224 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=LoooongTreee SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=LoooongTreee SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=LoooongTreee MESH=LoooongTreee
+#exec MESHMAP SCALE MESHMAP=LoooongTreee X=0.1 Y=0.1 Z=0.2
+
+#exec TEXTURE IMPORT NAME=supernewtree FILE=Textures\supernewtree.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=0 TEXTURE=supernewtree
+#exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=1 TEXTURE=Uborball04
+
 // :: Star-less tree ::
 
 
 #exec MESH IMPORT MESH=StarLessTree ANIVFILE=Models\StarLessTree_a.3d DATAFILE=Models\StarLessTree_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-256 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
 #exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=2 RATE=24
 #exec MESH SEQUENCE MESH=StarLessTree SEQ=Wind    STARTFRAME=0 NUMFRAMES=1 RATE=24
@@ -207,7 +224,9 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 {
 	local Mesh TargetMesh;
 
-	if ( bStarless )
+	if ( A.IsA('FlagBase') )
+		TargetMesh = Mesh'LoooongTreee';
+	else if ( bStarless )
 		TargetMesh = Mesh'StarLessTree';
 	else
 		TargetMesh = Mesh'MyNewTree';
