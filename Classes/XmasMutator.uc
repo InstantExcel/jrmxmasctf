@@ -151,8 +151,9 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 	else
 	{
 		A.DrawScale = 1.0;
-		if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
+		/*		if ( A.AnimSequence != 'Wind' || A.AnimRate != Rate )
 			A.LoopAnim('Wind', Rate);
+			*/
 	}
 }
 

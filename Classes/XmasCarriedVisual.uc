@@ -183,17 +183,21 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 
 	bStarTriggered = True;
 
-	Spawn(class'UT_Sparks',,, Location, rot(16384, 0, 0));
+	//Spawn(class'UT_Sparks',,, Location, rot(16384, 0, 0));
 	for ( i = 0; i < 8; i++ )
 	{
 		SB = Spawn(class'SparkBit',,, Location, RotRand());
+		SB.DrawScale = 1.5+FRand()*5;
 		if ( SB != None )
 			SB.Velocity = VRand() * (250.0 + FRand() * 250.0);
 	}
+	
+	Spawn(class'xmas_tree_star_fx',,, Location, rot(16384, 0, 0));
+	
 
 	// Instant gib + carcass + kill credit. The flag drops via the normal death path;
 	// the mutator restores the flag's scale once it is no longer held.
-	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'gibbed');
+	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'jolted');
 }
 
 defaultproperties
@@ -224,3 +228,4 @@ defaultproperties
 	MaxLiveBaubles=24
 	BaubleDropHeight=56.000000
 }
+
