@@ -213,6 +213,7 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 defaultproperties
 {
 	DrawType=DT_Mesh
+	Style=STY_Normal
 	Mesh=Mesh'MyNewTree'
 	DrawScale=0.95
 	LODBias=6.0

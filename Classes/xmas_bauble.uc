@@ -124,4 +124,5 @@ defaultproperties
 	BlastRadius=160.000000
 	TeamSkinIdx=4
 	AppliedSkinIdx=-1
+	Style=STY_Normal
 }

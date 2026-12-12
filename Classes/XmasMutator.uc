@@ -1,7 +1,7 @@
 //=============================================================================
 // XmasMutator - Make flags into trees that drop exploding baubles and give a headshot if the star is shot.
 //=============================================================================
-class XmasMutator extends Mutator;
+class XmasMutator extends Mutator config(UnrealTournament);
 
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells01.wav NAME=CapSoundBells01 GROUP=CTF
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
@@ -9,7 +9,7 @@ class XmasMutator extends Mutator;
 // :: New tree
 
 #exec MESH IMPORT MESH=MyNewTree ANIVFILE=Models\anim_tree_painted_a.3d DATAFILE=Models\anim_tree_painted_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-224 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-256 YAW=-64 PITCH=0 ROLL=0
 
 // NUMFRAMES must match the frame count in anim_tree_painted_a.3d (90 assumed - same as the old tree)
 #exec MESH SEQUENCE MESH=MyNewTree SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
@@ -34,7 +34,7 @@ class XmasMutator extends Mutator;
 
 
 #exec MESH IMPORT MESH=StarLessTree ANIVFILE=Models\StarLessTree_a.3d DATAFILE=Models\StarLessTree_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
+#exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-256 YAW=-64 PITCH=0 ROLL=0
 
 #exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=2 RATE=24
 #exec MESH SEQUENCE MESH=StarLessTree SEQ=Wind    STARTFRAME=0 NUMFRAMES=1 RATE=24
@@ -88,6 +88,10 @@ class XmasMutator extends Mutator;
 #exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec MESHMAP SETTEXTURE MESHMAP=TreePot NUM=0 TEXTURE=xmas_pot
 
+
+// :: Show Pots or not... ::
+var config bool bEnableTreePots;
+
 var Sound CaptureSoundRed, CaptureSoundBlue;
 var Texture BodyTex;
 var Texture BaubleL[5];
@@ -116,7 +120,10 @@ function PostBeginPlay()
 			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
 		}
 		Spawn(class'XmasMessagePatcher');
-		SpawnPotsForFloatingTrees();
+		// :: Only show pots if enabled... 
+		if ( bEnableTreePots )
+			SpawnPotsForFloatingTrees();
+		SetTimer(0.1, True);
 		SetTimer(0.1, True);
 	}
 }
@@ -217,6 +224,7 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 	A.bUnlit = False;
 	A.bMeshEnviroMap = False;
 	A.PrePivot = vect(0.0, 0.0, 0.0);
+	A.Style=STY_Normal;
 
 	if ( bCarried )
 	{
@@ -328,6 +336,8 @@ function SpawnPotsForFloatingTrees()
 
 defaultproperties
 {
+
+	bEnableTreePots=False
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
 	BodyTex=Texture'jrmxmasctf.Skins.newtree'
