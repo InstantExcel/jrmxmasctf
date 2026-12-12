@@ -6,15 +6,6 @@
 //=============================================================================
 class xmas_bauble extends UT_Grenade;
 
-#exec MESH IMPORT MESH=BaubleDrop ANIVFILE=Models\bauble_drop_a.3d DATAFILE=Models\bauble_drop_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0
-#exec MESH ORIGIN MESH=BaubleDrop X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
-
-#exec MESH SEQUENCE MESH=BaubleDrop SEQ=ALL   STARTFRAME=0 NUMFRAMES=2 RATE=24
-#exec MESH SEQUENCE MESH=BaubleDrop SEQ=Still STARTFRAME=0 NUMFRAMES=1 RATE=24
-
-#exec MESHMAP NEW MESHMAP=BaubleDrop MESH=BaubleDrop
-#exec MESHMAP SCALE MESHMAP=BaubleDrop X=0.1 Y=0.1 Z=0.2
-// (no SETTEXTURE here: the skin is applied at run time from XmasMutator's textures)
 
 var int   TeamSkinIdx;      // team of the tree that dropped us (4 = no team)
 var int   AppliedSkinIdx;

@@ -19,17 +19,74 @@ class XmasMutator extends Mutator;
 #exec MESHMAP NEW MESHMAP=MyNewTree MESH=MyNewTree
 #exec MESHMAP SCALE MESHMAP=MyNewTree X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=0 TEXTURE=newtree
 
 
-#exec TEXTURE IMPORT NAME=borball00 FILE=Textures\borball00.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=borball01 FILE=Textures\borball01.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=borball02 FILE=Textures\borball02.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=2
-#exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=2
+#exec TEXTURE IMPORT NAME=borball00 FILE=Textures\borball00.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball01 FILE=Textures\borball01.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball02 FILE=Textures\borball02.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
 
+// :: Star-less tree ::
+
+
+#exec MESH IMPORT MESH=StarLessTree ANIVFILE=Models\StarLessTree_a.3d DATAFILE=Models\StarLessTree_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=StarLessTree MESH=StarLessTree
+#exec MESHMAP SCALE MESHMAP=StarLessTree X=0.1 Y=0.1 Z=0.2
+
+#exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=0 TEXTURE=newtree 
+#exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=1 TEXTURE=borball04
+
+// :: Tree Star  ::
+
+
+#exec MESH IMPORT MESH=TreeStar ANIVFILE=Models\tree_star_fx_a.3d DATAFILE=Models\tree_star_fx_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=TreeStar X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=TreeStar SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=TreeStar SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=TreeStar MESH=TreeStar
+#exec MESHMAP SCALE MESHMAP=TreeStar X=0.1 Y=0.1 Z=0.2
+
+#exec MESHMAP SETTEXTURE MESHMAP=TreeStar NUM=0 TEXTURE=newtree
+
+// :: Tree Bauble ::: 
+
+
+#exec MESH IMPORT MESH=BaubleDrop ANIVFILE=Models\bauble_drop_a.3d DATAFILE=Models\bauble_drop_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0
+#exec MESH ORIGIN MESH=BaubleDrop X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=BaubleDrop SEQ=ALL   STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=BaubleDrop SEQ=Still STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=BaubleDrop MESH=BaubleDrop
+#exec MESHMAP SCALE MESHMAP=BaubleDrop X=0.1 Y=0.1 Z=0.2
+
+#exec MESHMAP SETTEXTURE MESHMAP=BaubleDrop NUM=0 TEXTURE=newtree
+
+// :: Tree Pot ::::
+
+
+#exec MESH IMPORT MESH=TreePot ANIVFILE=Models\tree_pot_a.3d DATAFILE=Models\tree_pot_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=TreePot X=0 Y=0 Z=-64 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=TreePot SEQ=ALL    STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=TreePot SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=TreePot MESH=TreePot
+#exec MESHMAP SCALE MESHMAP=TreePot X=0.1 Y=0.1 Z=0.2
+
+#exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec MESHMAP SETTEXTURE MESHMAP=TreePot NUM=0 TEXTURE=xmas_pot
 
 var Sound CaptureSoundRed, CaptureSoundBlue;
 var Texture BodyTex;
@@ -39,6 +96,7 @@ var byte TeamHue[4];
 var bool bInitialized;
 var byte bTeamHasFlag[4];     // per-team bookkeeping for the one-tree-per-flag rule (1 = yes). UnrealScript has no bool arrays.
 var byte bTeamHome[4];
+var byte bStarPopped[4];
 var CTFFlag KeptFlag[4];      // flags that already have a carried visual this pass
 var int NumKept;
 
@@ -57,8 +115,16 @@ function PostBeginPlay()
 			if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
 			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
 		}
+		SpawnPotsForFloatingTrees();
 		SetTimer(0.1, True);
 	}
+}
+
+
+function NotifyStarPopped(int TeamIdx)
+{
+	if ( TeamIdx >= 0 && TeamIdx < 4 )
+		bStarPopped[TeamIdx] = 1;
 }
 
 function AddMutator(Mutator M)
@@ -207,6 +273,42 @@ function Timer()
 	}
 
 	EnforceVisuals();
+}
+
+
+
+function SpawnPotsForFloatingTrees()
+{
+	local FlagBase FB;
+	local Actor HitActor;
+	local vector HitLocation, HitNormal, TraceStart, TraceEnd;
+	local float FloatGap, TrunkBottomZ;
+
+	// Adjust this offset if your tree's trunk bottom sits above or below FB.Location.Z
+	// With MESH ORIGIN Z=-160 and SCALE Z=0.2, check where the trunk bottom actually is relative to FB.Location
+	local float TrunkOffsetZ;
+	TrunkOffsetZ = 0.0; 
+
+	foreach AllActors(class'FlagBase', FB)
+	{
+		TrunkBottomZ = FB.Location.Z + TrunkOffsetZ;
+		TraceStart = FB.Location;
+		TraceEnd = FB.Location - vect(0, 0, 512);
+
+		// Trace straight down against world geometry only (bTraceActors = False)
+		HitActor = FB.Trace(HitLocation, HitNormal, TraceEnd, TraceStart, False);
+
+		if ( HitActor != None )
+		{
+			FloatGap = TrunkBottomZ - HitLocation.Z;
+
+			// If the tree is floating more than 8 Unreal Units above the floor, spawn a pot on the floor
+			if ( FloatGap > 8.0 )
+			{
+				Spawn(class'tree_pot', FB,, HitLocation, rot(0, 0, 0));
+			}
+		}
+	}
 }
 
 defaultproperties

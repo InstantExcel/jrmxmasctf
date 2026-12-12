@@ -1,47 +1,63 @@
 //=============================================================================
-// tree_star_fx.
+// xmas_tree_star_fx
 //=============================================================================
-class xmas_tree_star_fx expands actor;
-
-#exec MESH IMPORT MESH=TreeStar ANIVFILE=Models\tree_star_fx_a.3d DATAFILE=Models\tree_star_fx_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=TreeStar X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
-
-#exec MESH SEQUENCE MESH=TreeStar SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
-#exec MESH SEQUENCE MESH=TreeStar SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
-
-#exec MESHMAP NEW MESHMAP=TreeStar MESH=TreeStar
-#exec MESHMAP SCALE MESHMAP=TreeStar X=0.1 Y=0.1 Z=0.2
-
-var float ShockSize;
-var int ICount;
-
+class xmas_tree_star_fx extends Actor;
 
 simulated function PostBeginPlay()
 {
+	Super.PostBeginPlay();
 
-	DrawScale = 1;
-	SetPhysics(PHYS_Rotating);
-	SetTimer(1.5, True);
+	// Force initial orientation to 0,0,0 regardless of spawner's rotation
+	SetRotation(rot(0, 0, 0));
+
+	// Start with gentle upward velocity and upward acceleration (UU/s^2)
+	Velocity = vect(0, 0, 40);
+	Acceleration = vect(0, 0, 800);
 }
 
-
-simulated function Tick( float DeltaTime )
+simulated function Tick(float DeltaTime)
 {
-	if (Level.NetMode != NM_DedicatedServer) 
+	local float LifePct;
+	local SparkBit SB;
+
+
+	Velocity.X = 0;
+	Velocity.Y = 0;
+	if ( Level.NetMode != NM_DedicatedServer )
 	{
-		ScaleGlow = Lifespan;
-		DrawScale = 1 +  (1-(LifeSpan/Default.LifeSpan )) *3 ;
+		// 1.0 at spawn -> 0.0 at death
+		LifePct = FClamp(LifeSpan / Default.LifeSpan, 0.0, 1.0);
+
+		// Smoothly fade out over the full 2 seconds
+		ScaleGlow = LifePct;
+
+		// Scale from 1.0 up to 4.0 over its lifetime
+		DrawScale = 1.0 + (1.0 - LifePct) * 3.0;
+
+
+		if (Frand()*90 > 88)
+		{
+			SB = Spawn(class'SparkBit',,, Location, RotRand());
+			
+			if ( SB != None )
+				SB.DrawScale = 1.5+FRand()*5;
+				SB.Velocity = VRand() * (250.0 + FRand() * 250.0);
+		}
+
 	}
 }
-
-
-
 
 defaultproperties
 {
 	Skin=Texture'jrmxmasctf.Skins.newtree'
 	Style=STY_Translucent
-    DrawType=DT_Mesh
-    Mesh=TreeStar
-
+	DrawType=DT_Mesh
+	Mesh=Mesh'TreeStar'
+	LifeSpan=2.0
+	Physics=PHYS_Projectile
+	bFixedRotationDir=True
+	RotationRate=(Pitch=0,Yaw=32768,Roll=0)
+	bStatic=False
+	bCollideWorld=False
+	RemoteRole=ROLE_SimulatedProxy
 }
