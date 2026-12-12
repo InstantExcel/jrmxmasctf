@@ -39,7 +39,7 @@ simulated function PatchCTFMessages()
 	// Persistent HUD status banner (Botpack.CTFMessage2)
 	class'CTFMessage2'.default.YouHaveFlagString  = "can haz the tree!";
 	class'CTFMessage2'.default.EnemyHasFlagString = "The enemy has ur tree!";
-	class'CTFMessage2'.default.BothFlagsString    = "You have the tree! Return to base!";
+	//class'CTFMessage2'.default.BothFlagsString    = "You have the tree! Return to base!";
 }
 
 defaultproperties
