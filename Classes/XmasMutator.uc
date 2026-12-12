@@ -8,16 +8,16 @@ class XmasMutator extends Mutator;
 
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells01.wav NAME=CapSoundBells01 GROUP=CTF
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
-#exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
 
 // :: New tree
 
 #exec MESH IMPORT MESH=MyNewTree ANIVFILE=Models\anim_tree_painted_a.3d DATAFILE=Models\anim_tree_painted_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
 #exec MESH ORIGIN MESH=MyNewTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
-#exec MESH SEQUENCE MESH=TreeNew SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
-#exec MESH SEQUENCE MESH=TreeNew SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
-#exec MESH SEQUENCE MESH=TreeNew SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
+// NUMFRAMES must match the frame count in anim_tree_painted_a.3d (90 assumed - same as the old tree)
+#exec MESH SEQUENCE MESH=MyNewTree SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=MyNewTree SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=MyNewTree SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
 
 #exec MESHMAP NEW MESHMAP=MyNewTree MESH=MyNewTree
 #exec MESHMAP SCALE MESHMAP=MyNewTree X=0.1 Y=0.1 Z=0.2
@@ -33,39 +33,6 @@ class XmasMutator extends Mutator;
 #exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=2
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
 
-// :: old tree for reference
-
-#exec MESH IMPORT MESH=TreeNew ANIVFILE=Models\XmasTreeNewScaled_a.3d DATAFILE=Models\XmasTreeNewScaled_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=TreeNew X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
-
-#exec MESH SEQUENCE MESH=TreeNew SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
-#exec MESH SEQUENCE MESH=TreeNew SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
-#exec MESH SEQUENCE MESH=TreeNew SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
-
-#exec MESHMAP NEW MESHMAP=TreeNew MESH=TreeNew
-#exec MESHMAP SCALE MESHMAP=TreeNew X=0.1 Y=0.1 Z=0.2
-#exec MESH SEQUENCE MESH=TreeNew SEQ=pflag STARTFRAME=0 NUMFRAMES=1 RATE=24
-
-#exec TEXTURE IMPORT NAME=Lospec500 FILE=Textures\LoSpec500.bmp GROUP=Skins
-
-
-#exec TEXTURE IMPORT NAME=bbd00 FILE=Textures\bbd00.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbd01 FILE=Textures\bbd01.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbd02 FILE=Textures\bbd02.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbd03 FILE=Textures\bbd03.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbd04 FILE=Textures\bbd04.bmp GROUP=Skins
-
-#exec TEXTURE IMPORT NAME=bbl00 FILE=Textures\bbl00.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbl01 FILE=Textures\bbl01.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbl02 FILE=Textures\bbl02.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbl03 FILE=Textures\bbl03.bmp GROUP=Skins
-#exec TEXTURE IMPORT NAME=bbl04 FILE=Textures\bbl04.bmp GROUP=Skins
-
-
-// Slot 0 = tree + star (LoSpec500). Slot 1 = bbl0N, slot 2 = bbd0N (N = team, 04 = no team).
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=0 TEXTURE=Lospec500
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=1 TEXTURE=bbl04
-#exec MESHMAP SETTEXTURE MESHMAP=TreeNew NUM=2 TEXTURE=bbd04
 
 var Sound CaptureSoundRed, CaptureSoundBlue;
 var Texture BodyTex;
@@ -73,6 +40,10 @@ var Texture BaubleL[5];
 var Texture BaubleD[5];
 var byte TeamHue[4];
 var bool bInitialized;
+var bool bTeamHasFlag[4];     // per-team bookkeeping for the one-tree-per-flag rule
+var bool bTeamHome[4];
+var CTFFlag KeptFlag[4];      // flags that already have a carried visual this pass
+var int NumKept;
 
 function PostBeginPlay()
 {
@@ -109,32 +80,56 @@ function int SkinIdx(int T)
 		return 4;
 	return T;
 }
-// Add these helper functions to XmasMutator.uc:
-function Pawn FindFlagCarrier(CTFFlag F)
+function bool FlagAlreadyKept(CTFFlag F)
 {
-	local PlayerReplicationInfo PRI;
+	local int i;
 
-	if ( F.Holder != None )
-		return F.Holder;
-
-	foreach AllActors(class'PlayerReplicationInfo', PRI)
-	{
-		if ( PRI.HasFlag == F && Pawn(PRI.Owner) != None )
-			return Pawn(PRI.Owner);
-	}
-	return None;
+	for ( i = 0; i < NumKept; i++ )
+		if ( KeptFlag[i] == F )
+			return True;
+	return False;
 }
 
-function bool HasCarriedVisual(CTFFlag F)
+// ONE carried visual per held flag (so never more than 2 in total), and only on
+// the pawn that really holds it. Anything else is destroyed.
+function EnforceVisuals()
 {
+	local CTFFlag F;
 	local XmasCarriedVisual V;
+	local Pawn H;
 
+	NumKept = 0;
+
+	// 1. Remove visuals that don't qualify, and duplicates for the same flag.
 	foreach AllActors(class'XmasCarriedVisual', V)
 	{
-		if ( V.TrackedFlag == F && !V.bDeleteMe )
-			return True;
+		if ( V.bDeleteMe )
+			continue;
+		if ( !V.IsCarrying() || NumKept >= 4 || FlagAlreadyKept(V.TrackedFlag) )
+		{
+			V.Kill();
+			continue;
+		}
+		KeptFlag[NumKept++] = V.TrackedFlag;
 	}
-	return False;
+
+	// 2. Every genuinely held flag gets exactly one.
+	foreach AllActors(class'CTFFlag', F)
+	{
+		if ( !F.bHeld || NumKept >= 4 || FlagAlreadyKept(F) )
+			continue;
+
+		H = F.Holder;
+		if ( !class'XmasCarriedVisual'.static.ServerQualifies(F, H) )
+			continue;
+
+		V = Spawn(class'XmasCarriedVisual', H,, H.Location);
+		if ( V != None )
+		{
+			V.Setup(F, H, SkinIdx(F.Team));
+			KeptFlag[NumKept++] = F;
+		}
+	}
 }
 
 function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
@@ -146,7 +141,7 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate)
 	}
 	A.Skin = None;
 	A.MultiSkins[0] = BodyTex;
-	A.MultiSkins[1] = BaubleL[Idx];;
+	A.MultiSkins[1] = BaubleL[Idx];
 	//A.Texture = BaubleL[Idx];
 	//A.MultiSkins[2] = BaubleD[Idx];
 	A.LODBias = 3.0;
@@ -170,47 +165,51 @@ function Timer()
 {
 	local CTFFlag F;
 	local FlagBase FB;
-	local Pawn Carrier;
-	local XmasCarriedVisual V;
-	local int Idx;
+	local int Idx, i;
 	local float Rate;
+
+	for ( i = 0; i < 4; i++ )
+	{
+		bTeamHasFlag[i] = False;
+		bTeamHome[i] = False;
+	}
 
 	foreach AllActors(class'CTFFlag', F)
 	{
 		Idx = SkinIdx(F.Team);
+		F.LightHue = TeamHue[Min(F.Team, 3)];
 
 		if ( F.bHeld )
-		{
-			StyleAsTree(F, Idx, True, 2.0);
-			if ( !HasCarriedVisual(F) )
-			{
-				Carrier = FindFlagCarrier(F);
-				if ( Carrier != None )
-				{
-					V = Spawn(class'XmasCarriedVisual', Carrier,, Carrier.Location);
-					if ( V != None )
-						V.Setup(F, Carrier, Idx);
-				}
-			}
-		}
+			StyleAsTree(F, Idx, True, 2.0);      // shrinks the engine's trailing copy
 		else
 		{
 			if ( F.Physics == PHYS_Falling )
 				Rate = 4.0;
 			else
 				Rate = 0.4;
-
 			StyleAsTree(F, Idx, False, Rate);
 		}
 
-		F.LightHue = TeamHue[Min(F.Team, 3)];
+		// The flag actor itself is only ever drawn while it lies dropped.
+		F.bHidden = ( F.bHome || F.bHeld );
+
+		if ( F.Team < 4 )
+		{
+			bTeamHasFlag[F.Team] = True;
+			bTeamHome[F.Team] = F.bHome;
+		}
 	}
 
 	foreach AllActors(class'FlagBase', FB)
 	{
-		Idx = SkinIdx(FB.Team);
-		StyleAsTree(FB, Idx, False, 0.4);
+		StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
+
+		// The base shows its tree only while its flag is home.
+		if ( FB.Team < 4 && bTeamHasFlag[FB.Team] )
+			FB.bHidden = !bTeamHome[FB.Team];
 	}
+
+	EnforceVisuals();
 }
 
 defaultproperties

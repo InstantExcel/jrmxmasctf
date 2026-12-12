@@ -1,20 +1,64 @@
 //=============================================================================
-// XmasCarriedVisual - locks an upright Christmas tree directly above a flag
-// carrier and turns the star at the top into an instant-gib weakspot (2000 dmg).
+// XmasCarriedVisual - the upright tree drawn above a flag carrier. The star on
+// top is an instant-gib weakspot (2000 dmg). While carried it sheds baubles.
+//
+// RULE: this actor may only be visible while the flag is REALLY held by Carrier.
+// IsCarrying() is the single place that decides; both server and clients run it
+// every tick. The server destroys the visual the moment it fails; a client
+// hides it the moment it fails (so a late/lagging destroy can never leave a
+// tree floating on someone who isn't carrying).
 //=============================================================================
 class XmasCarriedVisual extends Actor;
 
 var CTFFlag TrackedFlag;
-var Pawn Carrier;
-var float StarHeightOffset;
-var int TeamSkinIdx;
-var int AppliedSkinIdx;
-var bool bStarTriggered;
+var Pawn    Carrier;
+var float   StarHeightOffset;
+var int     TeamSkinIdx;
+var int     AppliedSkinIdx;
+var bool    bStarTriggered;
+
+// ---- bauble drops (server only) ----
+var float BaubleInterval;      // average seconds between drops
+var int   MaxLiveBaubles;      // cap on baubles in the level at once
+var float BaubleDropHeight;    // uu above the carrier's centre where they come off
+var float NextBaubleTime;
 
 replication
 {
 	reliable if ( Role == ROLE_Authority )
 		TrackedFlag, Carrier, TeamSkinIdx;
+}
+
+// The server-side truth: F is held, P is its Holder, and the PRI agrees.
+static function bool ServerQualifies(CTFFlag F, Pawn P)
+{
+	if ( F == None || F.bDeleteMe || !F.bHeld )
+		return false;
+	if ( P == None || P.bDeleteMe || P.Health <= 0 )
+		return false;
+	if ( F.Holder != P )
+		return false;
+	if ( P.PlayerReplicationInfo == None || P.PlayerReplicationInfo.HasFlag != F )
+		return false;
+	return true;
+}
+
+simulated function bool IsCarrying()
+{
+	local PlayerReplicationInfo PRI;
+
+	if ( Role == ROLE_Authority )
+		return ServerQualifies(TrackedFlag, Carrier);
+
+	// Client: only things that are replicated to us.
+	if ( TrackedFlag == None || TrackedFlag.bDeleteMe || !TrackedFlag.bHeld )
+		return false;
+	if ( Carrier == None || Carrier.bDeleteMe )
+		return false;
+	PRI = Carrier.PlayerReplicationInfo;
+	if ( PRI != None && PRI.HasFlag != None && PRI.HasFlag != TrackedFlag )
+		return false;                       // he is carrying a different flag
+	return true;
 }
 
 function Setup(CTFFlag F, Pawn P, int SkinIdx)
@@ -23,10 +67,20 @@ function Setup(CTFFlag F, Pawn P, int SkinIdx)
 	Carrier = P;
 	TeamSkinIdx = SkinIdx;
 	SetOwner(P);
+	NextBaubleTime = Level.TimeSeconds + 1.0;
 
 	ApplySkin(SkinIdx);
 	LoopAnim('Wind', 2.0);
 	UpdatePosition();
+}
+
+// Server: end this visual. Never un-hides the engine's trailing flag copy while
+// somebody still holds the flag (that would flash a second tree).
+function Kill()
+{
+	if ( TrackedFlag != None && !TrackedFlag.bDeleteMe && !TrackedFlag.bHeld )
+		TrackedFlag.DrawScale = 1.0;
+	Destroy();
 }
 
 simulated function ApplySkin(int SkinIdx)
@@ -35,7 +89,7 @@ simulated function ApplySkin(int SkinIdx)
 	Mesh = Mesh'MyNewTree';
 	Skin = None;
 	MultiSkins[0] = class'XmasMutator'.default.BodyTex;
-	MultiSkins[1] = class'XmasMutator'.default.BaubleL[SkinIdx];
+	MultiSkins[1] = class'XmasMutator'.default.BaubleL[Clamp(SkinIdx, 0, 4)];
 }
 
 simulated function UpdatePosition()
@@ -55,28 +109,53 @@ simulated function UpdatePosition()
 
 simulated event Tick(float DeltaTime)
 {
-	if ( AppliedSkinIdx != TeamSkinIdx )
+	if ( !IsCarrying() )
 	{
-		ApplySkin(TeamSkinIdx);
-		if ( AnimSequence != 'Wind' )
-			LoopAnim('Wind', 2.0);
+		bHidden = True;                     // never draw a tree on a non-carrier
+		if ( Role == ROLE_Authority )
+			Kill();
+		return;
 	}
 
-	if ( Role == ROLE_Authority )
-	{
-		if ( TrackedFlag == None || TrackedFlag.bDeleteMe || !TrackedFlag.bHeld
-			|| Carrier == None || Carrier.bDeleteMe || Carrier.Health <= 0 )
-		{
-			if ( TrackedFlag != None && !TrackedFlag.bDeleteMe )
-				TrackedFlag.DrawScale = 1.0; // Restore dropped flag immediately with zero gap
-			Destroy();
-			return;
-		}
-	}
+	bHidden = False;
+
+	if ( AppliedSkinIdx != TeamSkinIdx )
+		ApplySkin(TeamSkinIdx);
+	if ( AnimSequence != 'Wind' )
+		LoopAnim('Wind', 2.0);
 
 	UpdatePosition();
+
+	if ( Role == ROLE_Authority && Level.TimeSeconds >= NextBaubleTime )
+	{
+		NextBaubleTime = Level.TimeSeconds + BaubleInterval * (0.6 + 0.8 * FRand());
+		DropBauble();
+	}
 }
 
+// Shake a bauble off the tree. It inherits THIS tree's team skin.
+function DropBauble()
+{
+	local xmas_bauble B, Other;
+	local int n;
+	local rotator R;
+	local vector Loc, Vel;
+
+	foreach AllActors(class'xmas_bauble', Other)
+		n++;
+	if ( n >= MaxLiveBaubles )
+		return;
+
+	R.Yaw = Rand(65536);
+	Loc = Carrier.Location + vect(0.0, 0.0, 1.0) * BaubleDropHeight + vector(R) * 12.0;
+	Vel = vector(R) * (80.0 + FRand() * 120.0);
+	Vel.Z = 120.0 + FRand() * 100.0;
+	Vel += Carrier.Velocity * 0.5;
+
+	B = Spawn(class'xmas_bauble', Carrier,, Loc, R);
+	if ( B != None )
+		B.Setup(TeamSkinIdx, Carrier, Vel);
+}
 
 // Triggered ONLY on a direct hit to the 16x16 star cylinder (ignores all splash damage)
 event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Momentum, name DamageType)
@@ -85,31 +164,25 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 	local float HitDist;
 	local SparkBit SB;
 
-	if ( Role < ROLE_Authority || bStarTriggered )
-		return;
-
-	if ( Carrier == None || Carrier.bDeleteMe || Carrier.Health <= 0 )
+	if ( Role < ROLE_Authority || bStarTriggered || !IsCarrying() )
 		return;
 
 	// Ignore self-damage
 	if ( EventInstigator != None && EventInstigator == Carrier )
 		return;
 
-	// 1. Reject UT99 HurtRadius() splash calls:
-	//    - HurtRadius passes HitLocation == Location (HitDist == 0)
-	//    - Distant explosions pass HitLocation outside the 16x16 cylinder
+	// 1. Reject UT99 HurtRadius() splash calls (HitLocation == Location, or far outside the cylinder)
 	HitDist = VSize(HitLocation - Location);
 	if ( HitDist < 1.0 || HitDist > CollisionRadius + 8.0 )
 		return;
 
-	// 2. Reject explosive splash damage types (even if a rocket detonates right next to the star)
+	// 2. Reject explosive splash damage types
 	if ( DamageType == 'RocketDeath' || DamageType == 'GrenadeDeath'
 		|| DamageType == 'RedeemerDeath' || DamageType == 'exploded' )
 		return;
 
 	bStarTriggered = True;
 
-	// Spawn a burst of sparks at the star's location
 	Spawn(class'UT_Sparks',,, Location, rot(16384, 0, 0));
 	for ( i = 0; i < 8; i++ )
 	{
@@ -118,11 +191,8 @@ event TakeDamage(int Damage, Pawn EventInstigator, vector HitLocation, vector Mo
 			SB.Velocity = VRand() * (250.0 + FRand() * 250.0);
 	}
 
-	// Restore real flag scale immediately before Carrier drops it so it never vanishes
-	if ( TrackedFlag != None && !TrackedFlag.bDeleteMe )
-		TrackedFlag.DrawScale = 1.0;
-
-	// Instant gib + carcass + kill credit
+	// Instant gib + carcass + kill credit. The flag drops via the normal death path;
+	// the mutator restores the flag's scale once it is no longer held.
 	Carrier.TakeDamage(2000, EventInstigator, Carrier.Location, Momentum * 3.0, 'gibbed');
 }
 
@@ -137,7 +207,8 @@ defaultproperties
 	CollisionRadius=16.0
 	CollisionHeight=16.0
 	AppliedSkinIdx=-1
-	RemoteRole=ROLE_DumbProxy
+	TeamSkinIdx=4
+	RemoteRole=ROLE_SimulatedProxy
 	bAlwaysRelevant=True
 	bStatic=False
 	Physics=PHYS_None
@@ -148,4 +219,8 @@ defaultproperties
 	bBlockPlayers=False
 	bOwnerNoSee=True
 	bUnlit=False
+	bHidden=True
+	BaubleInterval=1.200000
+	MaxLiveBaubles=24
+	BaubleDropHeight=56.000000
 }
