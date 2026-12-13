@@ -34,11 +34,12 @@ class XmasMutator extends Mutator config(UnrealTournament);
 // :: LOOOOOOOOOOOOONNG TREE for Flag Base :: 
 
 
-#exec MESH IMPORT MESH=LoooongTreee ANIVFILE=Models\tree_long_a.3d DATAFILE=Models\tree_long_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
-#exec MESH ORIGIN MESH=LoooongTreee X=0 Y=0 Z=-224 YAW=-64 PITCH=0 ROLL=0
+#exec MESH IMPORT MESH=LoooongTreee ANIVFILE=Models\xmas_no_twist_a.3d DATAFILE=Models\xmas_no_twist_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=LoooongTreee X=0 Y=0 Z=-96 YAW=-64 PITCH=0 ROLL=0
 
-#exec MESH SEQUENCE MESH=LoooongTreee SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
-#exec MESH SEQUENCE MESH=LoooongTreee SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=LoooongTreee SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=LoooongTreee SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=LoooongTreee SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
 
 #exec MESHMAP NEW MESHMAP=LoooongTreee MESH=LoooongTreee
 #exec MESHMAP SCALE MESHMAP=LoooongTreee X=0.1 Y=0.1 Z=0.2
