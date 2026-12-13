@@ -3,8 +3,30 @@
 //=============================================================================
 class XmasMutator extends Mutator config(UnrealTournament);
 
+// :: CTF Sounds 
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells01.wav NAME=CapSoundBells01 GROUP=CTF
 #exec AUDIO IMPORT FILE=Sounds\CapSoundBells02.wav NAME=CapSoundBells02 GROUP=CTF
+
+// :: DOM sounds
+
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt00.wav NAME=ctrlpnt00 GROUP=DOM
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt01.wav NAME=ctrlpnt01 GROUP=DOM
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt02.wav NAME=ctrlpnt02 GROUP=DOM
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt03.wav NAME=ctrlpnt03 GROUP=DOM
+
+// :: SKINS ::::
+
+// #exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=supernewtree FILE=Textures\supernewtree.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=supernewtreegrey FILE=Textures\supernewtreegrey.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball00 FILE=Textures\borball00.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball01 FILE=Textures\borball01.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball02 FILE=Textures\borball02.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
+
+
 
 // :: New tree
 
@@ -19,17 +41,9 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=MyNewTree MESH=MyNewTree
 #exec MESHMAP SCALE MESHMAP=MyNewTree X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=0 LODSET=2
-#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=0 TEXTURE=newtree
 
-
-#exec TEXTURE IMPORT NAME=borball00 FILE=Textures\borball00.bmp GROUP=Skins FLAGS=0 LODSET=2
-#exec TEXTURE IMPORT NAME=borball01 FILE=Textures\borball01.bmp GROUP=Skins FLAGS=0 LODSET=2
-#exec TEXTURE IMPORT NAME=borball02 FILE=Textures\borball02.bmp GROUP=Skins FLAGS=0 LODSET=2
-#exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=0 LODSET=2
-#exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=0 TEXTURE=supernewtree
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
-
 
 // :: LOOOOOOOOOOOOONNG TREE for Flag Base :: 
 
@@ -44,7 +58,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=LoooongTreee MESH=LoooongTreee
 #exec MESHMAP SCALE MESHMAP=LoooongTreee X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=supernewtree FILE=Textures\supernewtree.bmp GROUP=Skins FLAGS=0 LODSET=2
+
 #exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=0 TEXTURE=supernewtree
 #exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=1 TEXTURE=Uborball04
 
@@ -60,7 +74,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=StarLessTree MESH=StarLessTree
 #exec MESHMAP SCALE MESHMAP=StarLessTree X=0.1 Y=0.1 Z=0.2
 
-#exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=0 TEXTURE=newtree 
+#exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=0 TEXTURE=supernewtree 
 #exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=1 TEXTURE=borball04
 
 // :: Tree Star  ::
@@ -75,7 +89,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=TreeStar MESH=TreeStar
 #exec MESHMAP SCALE MESHMAP=TreeStar X=0.1 Y=0.1 Z=0.2
 
-#exec MESHMAP SETTEXTURE MESHMAP=TreeStar NUM=0 TEXTURE=newtree
+#exec MESHMAP SETTEXTURE MESHMAP=TreeStar NUM=0 TEXTURE=supernewtree
 
 // :: Tree Bauble ::: 
 
@@ -89,7 +103,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=BaubleDrop MESH=BaubleDrop
 #exec MESHMAP SCALE MESHMAP=BaubleDrop X=0.1 Y=0.1 Z=0.2
 
-#exec MESHMAP SETTEXTURE MESHMAP=BaubleDrop NUM=0 TEXTURE=newtree
+#exec MESHMAP SETTEXTURE MESHMAP=BaubleDrop NUM=0 TEXTURE=borball00
 
 // :: Tree Pot ::::
 
@@ -103,7 +117,6 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP NEW MESHMAP=TreePot MESH=TreePot
 #exec MESHMAP SCALE MESHMAP=TreePot X=0.1 Y=0.1 Z=0.2
 
-#exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec MESHMAP SETTEXTURE MESHMAP=TreePot NUM=0 TEXTURE=xmas_pot
 
 
@@ -244,7 +257,7 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 	A.bUnlit = False;
 	A.bMeshEnviroMap = False;
 	A.PrePivot = vect(0.0, 0.0, 0.0);
-	A.Style=STY_Normal;
+	A.Style = STY_Normal;
 
 	if ( bCarried )
 	{
@@ -253,9 +266,14 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 	else
 	{
 		A.DrawScale = 1.0;
-		/* if ( !bStarless && (A.AnimSequence != 'Wind' || A.AnimRate != Rate) )
-			A.LoopAnim('Wind', Rate);
-		*/
+
+		if ( !bStarless )
+		{
+			if ( A.AnimSequence != 'Wind' )
+				A.LoopAnim('Wind', Rate);
+			else
+				A.AnimRate = Rate; // Smoothly update speed without resetting frame
+		}
 	}
 }
 function Timer()
@@ -360,7 +378,7 @@ defaultproperties
 	bEnableTreePots=False
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
-	BodyTex=Texture'jrmxmasctf.Skins.newtree'
+	BodyTex=Texture'jrmxmasctf.Skins.supernewtree'
 	LODBias=7
 	TeamHue(0)=0
 	TeamHue(1)=170

@@ -61,6 +61,32 @@ simulated function bool IsCarrying()
 	return true;
 }
 
+simulated function float GetCarrierSpeedMult()
+{
+	local float CurSpeed, BaseGroundSpeed, Mult;
+
+	if ( Carrier == None )
+		return 1.0;
+
+	CurSpeed = VSize(Carrier.Velocity);
+	BaseGroundSpeed = Carrier.GroundSpeed;
+	if ( BaseGroundSpeed <= 0.0 )
+		BaseGroundSpeed = 400.0; // Fallback to default UT99 player GroundSpeed
+
+	// Normal speed on ground
+	if ( CurSpeed <= BaseGroundSpeed + 10.0 && Carrier.Physics != PHYS_Falling )
+		return 1.0;
+
+	// Airborne or moving faster than normal GroundSpeed (dodging, hammer-jumping, translocating, slopes)
+	Mult = CurSpeed / BaseGroundSpeed;
+
+	// Ensure even a vertical jump/fall gives a noticeable gust boost
+	if ( Carrier.Physics == PHYS_Falling && Mult < 1.6 )
+		Mult = 1.6;
+
+	return FClamp(Mult, 1.0, 3.5);
+}
+
 function Setup(CTFFlag F, Pawn P, int SkinIdx)
 {
 	TrackedFlag = F;
@@ -70,9 +96,10 @@ function Setup(CTFFlag F, Pawn P, int SkinIdx)
 	NextBaubleTime = Level.TimeSeconds + 1.0;
 
 	ApplySkin(SkinIdx);
-	LoopAnim('Wind', 2.0);
+	LoopAnim('Wind', 1.0);
 	UpdatePosition();
 }
+
 
 // Server: end this visual. Never un-hides the engine's trailing flag copy while
 // somebody still holds the flag (that would flash a second tree).
@@ -109,6 +136,8 @@ simulated function UpdatePosition()
 
 simulated event Tick(float DeltaTime)
 {
+	local float SpeedMult, ScaledInterval;
+
 	if ( !IsCarrying() )
 	{
 		bHidden = True;                     // never draw a tree on a non-carrier
@@ -121,15 +150,30 @@ simulated event Tick(float DeltaTime)
 
 	if ( AppliedSkinIdx != TeamSkinIdx )
 		ApplySkin(TeamSkinIdx);
+
+	SpeedMult = GetCarrierSpeedMult();
+
+	// Loop Wind continuously; adjust AnimRate directly so frames never restart/stutter
 	if ( AnimSequence != 'Wind' )
-		LoopAnim('Wind', 2.0);
+		LoopAnim('Wind', SpeedMult);
+	else
+		AnimRate = SpeedMult;
 
 	UpdatePosition();
 
-	if ( Role == ROLE_Authority && Level.TimeSeconds >= NextBaubleTime )
+	if ( Role == ROLE_Authority )
 	{
-		NextBaubleTime = Level.TimeSeconds + BaubleInterval * (0.6 + 0.8 * FRand());
-		DropBauble();
+		ScaledInterval = BaubleInterval / SpeedMult;
+
+		// If the player just accelerated, pull NextBaubleTime closer so extra baubles shed immediately
+		if ( NextBaubleTime > Level.TimeSeconds + ScaledInterval * 1.4 )
+			NextBaubleTime = Level.TimeSeconds + ScaledInterval * (0.6 + 0.8 * FRand());
+
+		if ( Level.TimeSeconds >= NextBaubleTime )
+		{
+			NextBaubleTime = Level.TimeSeconds + ScaledInterval * (0.6 + 0.8 * FRand());
+			DropBauble();
+		}
 	}
 }
 
