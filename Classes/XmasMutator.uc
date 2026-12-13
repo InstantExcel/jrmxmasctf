@@ -13,6 +13,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt01.wav NAME=ctrlpnt01 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt02.wav NAME=ctrlpnt02 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt03.wav NAME=ctrlpnt03 GROUP=DOM
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt05.wav NAME=ctrlpnt05 GROUP=DOM
 
 // :: SKINS ::::
 
@@ -25,7 +26,11 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec TEXTURE IMPORT NAME=borball03 FILE=Textures\borball03.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec TEXTURE IMPORT NAME=borball04 FILE=Textures\borball04.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=ringbg00 FILE=Textures\ringbg00.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=ringbg01 FILE=Textures\ringbg01.bmp GROUP=Skins FLAGS=0 LODSET=2
 
+// :: Embedd... 
+#exec OBJ LOAD FILE=Textures\temp_st.utx PACKAGE=jrmxmasctf
 
 
 // :: New tree
@@ -43,7 +48,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 
 
 #exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=0 TEXTURE=supernewtree
-#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball04
+#exec MESHMAP SETTEXTURE MESHMAP=MyNewTree NUM=1 TEXTURE=borball00
 
 // :: LOOOOOOOOOOOOONNG TREE for Flag Base :: 
 
@@ -60,7 +65,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 
 
 #exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=0 TEXTURE=supernewtree
-#exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=1 TEXTURE=Uborball04
+#exec MESHMAP SETTEXTURE MESHMAP=LoooongTreee NUM=1 TEXTURE=borball00
 
 // :: Star-less tree ::
 
@@ -68,14 +73,32 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESH IMPORT MESH=StarLessTree ANIVFILE=Models\StarLessTree_a.3d DATAFILE=Models\StarLessTree_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
 #exec MESH ORIGIN MESH=StarLessTree X=0 Y=0 Z=-192 YAW=-64 PITCH=0 ROLL=0
 
-#exec MESH SEQUENCE MESH=StarLessTree SEQ=Still    STARTFRAME=0 NUMFRAMES=2 RATE=24
-#exec MESH SEQUENCE MESH=StarLessTree SEQ=Wind    STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=ALL   STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=StarLessTree SEQ=Wind  STARTFRAME=1 NUMFRAMES=1 RATE=24
 
 #exec MESHMAP NEW MESHMAP=StarLessTree MESH=StarLessTree
 #exec MESHMAP SCALE MESHMAP=StarLessTree X=0.1 Y=0.1 Z=0.2
 
 #exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=0 TEXTURE=supernewtree 
 #exec MESHMAP SETTEXTURE MESHMAP=StarLessTree NUM=1 TEXTURE=borball04
+
+// :: Win PAWN treeeeee :: 
+
+#exec MESH IMPORT MESH=StarLessFlagBase ANIVFILE=Models\xmas_tree_win_a.3d DATAFILE=Models\xmas_tree_win_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=StarLessFlagBase X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=StarLessFlagBase SEQ=ALL   STARTFRAME=0 NUMFRAMES=90 RATE=24
+#exec MESH SEQUENCE MESH=StarLessFlagBase SEQ=Still STARTFRAME=0 NUMFRAMES=2  RATE=24
+#exec MESH SEQUENCE MESH=StarLessFlagBase SEQ=Wind  STARTFRAME=2 NUMFRAMES=88 RATE=24
+
+#exec MESHMAP NEW MESHMAP=StarLessFlagBase MESH=StarLessFlagBase
+#exec MESHMAP SCALE MESHMAP=StarLessFlagBase X=0.1 Y=0.1 Z=0.2
+
+#exec MESHMAP SETTEXTURE MESHMAP=StarLessFlagBase NUM=0 TEXTURE=supernewtree
+#exec MESHMAP SETTEXTURE MESHMAP=StarLessFlagBase NUM=1 TEXTURE=borball04
+
+
 
 // :: Tree Star  ::
 
@@ -119,6 +142,21 @@ class XmasMutator extends Mutator config(UnrealTournament);
 
 #exec MESHMAP SETTEXTURE MESHMAP=TreePot NUM=0 TEXTURE=xmas_pot
 
+// :: Winner Wreath ::
+
+#exec MESH IMPORT MESH=WinWreath ANIVFILE=Models\ring_name_a.3d DATAFILE=Models\ring_name_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=WinWreath  X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=WinWreath  SEQ=ALL    STARTFRAME=0 NUMFRAMES=2 RATE=24
+#exec MESH SEQUENCE MESH=WinWreath  SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=WinWreath  MESH=WinWreath 
+#exec MESHMAP SCALE MESHMAP=WinWreath  X=0.1 Y=0.1 Z=0.2
+
+//#exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=0 TEXTURE=ringbg01   // :: OLD PLACEHOLDER,,, 
+#exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=0 TEXTURE=WinRingTex
+#exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=1 TEXTURE=RingTex00
+#exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=2 TEXTURE=RingTex01
 
 // :: Show Pots or not... ::
 var config bool bEnableTreePots;
@@ -134,6 +172,9 @@ var byte bTeamHome[4];
 var byte bStarPopped[4];
 var CTFFlag KeptFlag[4];      // flags that already have a carried visual this pass
 var int NumKept;
+var bool bEndSceneStarted;  // Override for the 'win' camera :: 
+var int WinningTeamIdx;
+
 
 function PostBeginPlay()
 {
@@ -155,7 +196,7 @@ function PostBeginPlay()
 		if ( bEnableTreePots )
 			SpawnPotsForFloatingTrees();
 		SetTimer(0.1, True);
-		SetTimer(0.1, True);
+
 	}
 }
 
@@ -239,11 +280,20 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 	local Mesh TargetMesh;
 
 	if ( A.IsA('FlagBase') )
-		TargetMesh = Mesh'LoooongTreee';
+	{
+		if ( bEndSceneStarted && FlagBase(A).Team == WinningTeamIdx )
+			TargetMesh = Mesh'StarLessFlagBase';
+		else
+			TargetMesh = Mesh'LoooongTreee';
+	}
 	else if ( bStarless )
+	{
 		TargetMesh = Mesh'StarLessTree';
+	}
 	else
+	{
 		TargetMesh = Mesh'MyNewTree';
+	}
 
 	if ( A.Mesh != TargetMesh )
 	{
@@ -267,15 +317,22 @@ function StyleAsTree(Actor A, int Idx, bool bCarried, float Rate, optional bool 
 	{
 		A.DrawScale = 1.0;
 
-		if ( !bStarless )
+		if ( A.IsA('FlagBase') )
 		{
 			if ( A.AnimSequence != 'Wind' )
 				A.LoopAnim('Wind', Rate);
 			else
-				A.AnimRate = Rate; // Smoothly update speed without resetting frame
+				A.AnimRate = Rate;
+		}
+		else
+		{
+			// Freeze dropped trees on the Still pose
+			if ( A.AnimSequence != 'Still' || A.bAnimLoop )
+				A.PlayAnim('Still', 1.0);
 		}
 	}
 }
+
 function Timer()
 {
 	local CTFFlag F;
@@ -322,16 +379,24 @@ function Timer()
 			if ( F.bHome )
 				bTeamHome[F.Team] = 1;
 		}
+
+		// :: End Scene camera handling..  
+		CheckGameEndScene();
 	}
 
-	foreach AllActors(class'FlagBase', FB)
-	{
-		StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
+		foreach AllActors(class'FlagBase', FB)
+			{
+				if ( bEndSceneStarted )
+					StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
+				else
+					StyleAsTree(FB, SkinIdx(FB.Team), False, 0.8);
 
-		// The base shows its tree only while its flag is home.
-		if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
-			FB.bHidden = ( bTeamHome[FB.Team] == 0 );
-	}
+				// Keep the winning base visible at game over; otherwise show only while flag is home
+				if ( bEndSceneStarted && FB.Team == WinningTeamIdx )
+					FB.bHidden = False;
+				else if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
+					FB.bHidden = ( bTeamHome[FB.Team] == 0 );
+			}
 
 	EnforceVisuals();
 }
@@ -369,6 +434,102 @@ function SpawnPotsForFloatingTrees()
 				Spawn(class'tree_pot', FB,, HitLocation, rot(0, 0, 0));
 			}
 		}
+	}
+}
+
+function CheckGameEndScene()
+{
+	local Pawn WinnerPawn, P;
+	local FlagBase FB, WinBase;
+	local XmasEndStarPawn Statue;
+	local XmasEndCamDirector CamDir;
+	local TeamGamePlus TGP;
+	local vector StarTopLoc;
+	local int i, BestTeam;
+	local float BestScore;
+	local XmasNameRing NameRing;  // :: Ring with winner name FX :: 
+
+	if ( bEndSceneStarted || Level.Game == None || !Level.Game.bGameEnded )
+		return;
+
+	// 1. Primary path: CTFGame.SetEndCams() points every PlayerPawn's ViewTarget at the scoring player
+	for ( P = Level.PawnList; P != None; P = P.NextPawn )
+	{
+		if ( P.IsA('PlayerPawn') && PlayerPawn(P).ViewTarget != None && PlayerPawn(P).ViewTarget.IsA('Pawn') )
+		{
+			WinnerPawn = Pawn(PlayerPawn(P).ViewTarget);
+			break;
+		}
+	}
+
+	// 2. Fallback (e.g., dedicated server / bots only): find highest-scoring team via TeamGamePlus.Teams[]
+	if ( WinnerPawn == None && Level.Game.IsA('TeamGamePlus') )
+	{
+		TGP = TeamGamePlus(Level.Game);
+		BestScore = -999999.0;
+		BestTeam = 0;
+
+		for ( i = 0; i < 4; i++ )
+		{
+			if ( TGP.Teams[i] != None && TGP.Teams[i].Score > BestScore )
+			{
+				BestScore = TGP.Teams[i].Score;
+				BestTeam = i;
+			}
+		}
+
+		for ( P = Level.PawnList; P != None; P = P.NextPawn )
+		{
+			if ( P.PlayerReplicationInfo != None && P.PlayerReplicationInfo.Team == BestTeam )
+			{
+				WinnerPawn = P;
+				break;
+			}
+		}
+	}
+
+	if ( WinnerPawn == None || WinnerPawn.PlayerReplicationInfo == None )
+		return;
+
+	bEndSceneStarted = True;
+	WinningTeamIdx = WinnerPawn.PlayerReplicationInfo.Team;
+
+	// Find the winning team's FlagBase (where the capture was scored)
+	foreach AllActors(class'FlagBase', FB)
+	{
+		if ( FB.Team == WinningTeamIdx )
+		{
+			WinBase = FB;
+			break;
+		}
+	}
+
+	if ( WinBase == None )
+		return;
+
+	// A. Hide the real scoring player
+	WinnerPawn.bHidden = True;
+
+	// B & C. Spawn the scaled clone atop the starless tree
+	// Tweak 96.0 up/down until the statue's feet rest on the tip of StarLessTree
+	StarTopLoc = WinBase.Location + vect(0.0, 0.0, 96.0);
+	Statue = Spawn(class'XmasEndStarPawn',,, StarTopLoc, WinnerPawn.Rotation);
+	if ( Statue != None )
+		Statue.SourcePawn = WinnerPawn;
+
+	// C.  Spawn the rotating name ring around the statue
+	NameRing = Spawn(class'XmasNameRing',,, StarTopLoc + vect(0.0, 0.0, -24.0));
+	if ( NameRing != None )
+	{
+		NameRing.WinnerName = WinnerPawn.PlayerReplicationInfo.PlayerName;
+		NameRing.TeamIdx = WinningTeamIdx;
+	}
+	// E. Orbit the camera around the statue at the top of the tree
+	CamDir = Spawn(class'XmasEndCamDirector');
+	if ( CamDir != None )
+	{
+		CamDir.TargetActor = Statue;
+		CamDir.WinningScorer = WinnerPawn;
 	}
 }
 

@@ -47,9 +47,9 @@ simulated function Tick(float DeltaTime)
 	}
 }
 
+
 defaultproperties
 {
-	Skin=Texture'jrmxmasctf.Skins.newtree'
 	Style=STY_Translucent
 	DrawType=DT_Mesh
 	Mesh=Mesh'TreeStar'

@@ -7,7 +7,7 @@ class XmasDomMutator extends Mutator;
 var Texture BodyTex;
 var Texture NeutralBodyTex;
 var Texture BaubleL[5];
-var Sound CapSounds[4];
+var Sound CapSounds[5];
 var byte TeamHue[4];
 
 var ControlPoint TrackedCP[32];
@@ -28,6 +28,9 @@ function PostBeginPlay()
 			LastTeam[i] = -1;
 		SetTimer(0.1, True);
 	}
+
+
+
 }
 
 function AddMutator(Mutator M)
@@ -102,7 +105,7 @@ function PlayTeamCaptureSound(ControlPoint CP, int NewTeamIdx)
 	if ( NewTeamIdx < 0 || NewTeamIdx > 3 )
 		return;
 
-	S = CapSounds[NewTeamIdx];
+	S = CapSounds[4]; //
 	if ( S == None )
 		return;
 
@@ -136,10 +139,14 @@ function Timer()
 				PlayTeamCaptureSound(CP, CurTeam);
 		}
 
-		if ( CP.Mesh != Mesh'MyNewTree' )
+		if ( CP.Mesh != Mesh'LoooongTreee' )
 		{
 			CP.DrawType = DT_Mesh;
-			CP.Mesh = Mesh'MyNewTree';
+			CP.Mesh = Mesh'LoooongTreee';
+
+			if ( CP.AnimSequence != 'Wind' )
+				CP.LoopAnim('Wind', 0.2);
+
 		}
 
 		CP.Style = STY_Normal;
@@ -151,12 +158,15 @@ function Timer()
 			SkinIdx = CurTeam;
 			CP.MultiSkins[0] = BodyTex;
 			CP.LightHue = TeamHue[SkinIdx];
+			CP.Style = STY_Normal;
 		}
 		else
 		{
+			
 			SkinIdx = 4;
 			CP.MultiSkins[0] = NeutralBodyTex;
 			CP.LightSaturation = 255;
+			CP.Style =STY_Translucent;
 		}
 
 		CP.MultiSkins[1] = BaubleL[SkinIdx];
@@ -185,4 +195,5 @@ defaultproperties
 	CapSounds(1)=Sound'jrmxmasctf.DOM.ctrlpnt01'
 	CapSounds(2)=Sound'jrmxmasctf.DOM.ctrlpnt02'
 	CapSounds(3)=Sound'jrmxmasctf.DOM.ctrlpnt03'
+	CapSounds(4)=Sound'jrmxmasctf.DOM.ctrlpnt05'
 }
