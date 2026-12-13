@@ -78,6 +78,7 @@ simulated function Destroyed()
 simulated event RenderTexture(ScriptedTexture Tex)
 {
 	local Font UseFont;
+	local Color YellowCol;
 	local float XL, YL, XPos, YPos;
 
 	if ( WinnerName == "" )
@@ -87,13 +88,15 @@ simulated event RenderTexture(ScriptedTexture Tex)
 	if ( UseFont == None )
 		UseFont = Font'Engine.LargeFont';
 
-	// SourceTexture (ringbg00 or ringbg01) fills the background automatically;
-	// DrawText renders crisp white text using each ScriptedTexture's native team palette.
+	YellowCol.R = 255;
+	YellowCol.G = 220;
+	YellowCol.B = 0;
+
 	Tex.TextSize(WinnerName, XL, YL, UseFont);
 	XPos = FMax(4.0, (Tex.USize - XL) * 0.5);
 	YPos = FMax(0.0, (Tex.VSize - YL) * 0.5);
 
-	Tex.DrawText(XPos, YPos, WinnerName, UseFont);
+	Tex.DrawColoredText(XPos, YPos, WinnerName, UseFont, YellowCol);
 }
 
 simulated event Tick(float DeltaTime)

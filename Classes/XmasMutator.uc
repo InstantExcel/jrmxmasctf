@@ -174,15 +174,21 @@ var CTFFlag KeptFlag[4];      // flags that already have a carried visual this p
 var int NumKept;
 var bool bEndSceneStarted;  // Override for the 'win' camera :: 
 var int WinningTeamIdx;
+var Pawn LastCarrier[4];
+// :: Player STATSS!!! : ::: : : :
+var byte PrevFlagHeld[2];
+var Pawn PrevFlagHolder[2];
+var float PrevTeamScore[2];
+var Pawn WinningScorer;
 
-
-function PostBeginPlay()
+simulated function PostBeginPlay()
 {
 	local CTFGame CG;
 
 	Super.PostBeginPlay();
+	RegisterHUDMutator();
 
-	if ( !bInitialized )
+	if ( Role == ROLE_Authority && !bInitialized )
 	{
 		bInitialized = True;
 		if ( Level.Game != None && Level.Game.IsA('CTFGame') )
@@ -192,11 +198,9 @@ function PostBeginPlay()
 			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
 		}
 		Spawn(class'XmasMessagePatcher');
-		// :: Only show pots if enabled... 
 		if ( bEnableTreePots )
 			SpawnPotsForFloatingTrees();
 		SetTimer(0.1, True);
-
 	}
 }
 
@@ -337,8 +341,13 @@ function Timer()
 {
 	local CTFFlag F;
 	local FlagBase FB;
-	local int Idx, i;
+	local TeamGamePlus TGP;
+	local XmasPlayerStats CapStats;
+	local int Idx, i, CapTeam;
 	local float Rate;
+
+	if ( bEndSceneStarted && WinningScorer != None )
+		WinningScorer.bHidden = True;
 
 	for ( i = 0; i < 4; i++ )
 	{
@@ -351,10 +360,40 @@ function Timer()
 		Idx = SkinIdx(F.Team);
 		F.LightHue = TeamHue[Min(F.Team, 3)];
 
+		if ( F.Team < 2 )
+		{
+			TGP = TeamGamePlus(Level.Game);
+			CapTeam = 1 - F.Team; // Red (0) captures Blue's tree (1), Blue (1) captures Red's tree (0)
+
+			// Detect capture: flag was held on previous tick, is now Home, and capturing team scored
+			if ( PrevFlagHeld[F.Team] == 1 && F.bHome && !F.bHeld && PrevFlagHolder[F.Team] != None )
+			{
+				if ( TGP != None && TGP.Teams[CapTeam] != None && TGP.Teams[CapTeam].Score > PrevTeamScore[CapTeam] )
+				{
+					CapStats = GetOrCreateStats(PrevFlagHolder[F.Team].PlayerReplicationInfo);
+					if ( CapStats != None )
+						CapStats.TreeCaps++;
+				}
+			}
+
+			PrevFlagHeld[F.Team] = byte(F.bHeld);
+			if ( F.bHeld )
+				PrevFlagHolder[F.Team] = F.Holder;
+			else
+				PrevFlagHolder[F.Team] = None;
+
+			if ( TGP != None && TGP.Teams[CapTeam] != None )
+				PrevTeamScore[CapTeam] = TGP.Teams[CapTeam].Score;
+		}
+
 		if ( F.bHeld )
 		{
 			if ( F.Team < 4 )
+			{
 				bStarPopped[F.Team] = 0; // Reset when picked up again
+				if ( F.Holder != None )
+					LastCarrier[F.Team] = F.Holder;
+			}
 			StyleAsTree(F, Idx, True, 2.0, False);
 		}
 		else
@@ -384,8 +423,10 @@ function Timer()
 		CheckGameEndScene();
 	}
 
-		foreach AllActors(class'FlagBase', FB)
-			{
+	UpdateTeamMVPs();
+
+	foreach AllActors(class'FlagBase', FB)
+		{
 				if ( bEndSceneStarted )
 					StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
 				else
@@ -396,7 +437,7 @@ function Timer()
 					FB.bHidden = False;
 				else if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
 					FB.bHidden = ( bTeamHome[FB.Team] == 0 );
-			}
+		}
 
 	EnforceVisuals();
 }
@@ -436,54 +477,65 @@ function SpawnPotsForFloatingTrees()
 		}
 	}
 }
-
 function CheckGameEndScene()
 {
 	local Pawn WinnerPawn, P;
 	local FlagBase FB, WinBase;
 	local XmasEndStarPawn Statue;
 	local XmasEndCamDirector CamDir;
+	local XmasNameRing NameRing;
 	local TeamGamePlus TGP;
 	local vector StarTopLoc;
 	local int i, BestTeam;
-	local float BestScore;
-	local XmasNameRing NameRing;  // :: Ring with winner name FX :: 
+	local float BestTeamScore, BestPlayerScore;
 
 	if ( bEndSceneStarted || Level.Game == None || !Level.Game.bGameEnded )
 		return;
 
-	// 1. Primary path: CTFGame.SetEndCams() points every PlayerPawn's ViewTarget at the scoring player
-	for ( P = Level.PawnList; P != None; P = P.NextPawn )
+	if ( !Level.Game.IsA('TeamGamePlus') )
+		return;
+
+	// 1. Determine the actual winning team from TeamGamePlus.Teams[]
+	TGP = TeamGamePlus(Level.Game);
+	BestTeamScore = -999999.0;
+	BestTeam = 0;
+
+	for ( i = 0; i < 4; i++ )
 	{
-		if ( P.IsA('PlayerPawn') && PlayerPawn(P).ViewTarget != None && PlayerPawn(P).ViewTarget.IsA('Pawn') )
+		if ( TGP.Teams[i] != None && TGP.Teams[i].Score > BestTeamScore )
 		{
-			WinnerPawn = Pawn(PlayerPawn(P).ViewTarget);
-			break;
+			BestTeamScore = TGP.Teams[i].Score;
+			BestTeam = i;
 		}
 	}
 
-	// 2. Fallback (e.g., dedicated server / bots only): find highest-scoring team via TeamGamePlus.Teams[]
-	if ( WinnerPawn == None && Level.Game.IsA('TeamGamePlus') )
+	WinningTeamIdx = BestTeam;
+
+	// 2. Primary pick: the winning team's #1 MVP (most tree captures, then highest score)
+	WinnerPawn = GetTeamMVP(WinningTeamIdx);
+
+	// 3. Fallback 1: the player who was carrying the enemy flag when the winning capture happened
+	if ( WinnerPawn == None )
 	{
-		TGP = TeamGamePlus(Level.Game);
-		BestScore = -999999.0;
-		BestTeam = 0;
+		if ( BestTeam == 0 && LastCarrier[1] != None && !LastCarrier[1].bDeleteMe )
+			WinnerPawn = LastCarrier[1];
+		else if ( BestTeam == 1 && LastCarrier[0] != None && !LastCarrier[0].bDeleteMe )
+			WinnerPawn = LastCarrier[0];
+	}
 
-		for ( i = 0; i < 4; i++ )
-		{
-			if ( TGP.Teams[i] != None && TGP.Teams[i].Score > BestScore )
-			{
-				BestScore = TGP.Teams[i].Score;
-				BestTeam = i;
-			}
-		}
-
+	// 4. Fallback 2: highest-scoring player on the winning team
+	if ( WinnerPawn == None )
+	{
+		BestPlayerScore = -999999.0;
 		for ( P = Level.PawnList; P != None; P = P.NextPawn )
 		{
 			if ( P.PlayerReplicationInfo != None && P.PlayerReplicationInfo.Team == BestTeam )
 			{
-				WinnerPawn = P;
-				break;
+				if ( P.PlayerReplicationInfo.Score > BestPlayerScore )
+				{
+					BestPlayerScore = P.PlayerReplicationInfo.Score;
+					WinnerPawn = P;
+				}
 			}
 		}
 	}
@@ -492,9 +544,9 @@ function CheckGameEndScene()
 		return;
 
 	bEndSceneStarted = True;
-	WinningTeamIdx = WinnerPawn.PlayerReplicationInfo.Team;
+	WinningScorer = WinnerPawn;
 
-	// Find the winning team's FlagBase (where the capture was scored)
+	// Find the winning team's FlagBase
 	foreach AllActors(class'FlagBase', FB)
 	{
 		if ( FB.Team == WinningTeamIdx )
@@ -510,21 +562,21 @@ function CheckGameEndScene()
 	// A. Hide the real scoring player
 	WinnerPawn.bHidden = True;
 
-	// B & C. Spawn the scaled clone atop the starless tree
-	// Tweak 96.0 up/down until the statue's feet rest on the tip of StarLessTree
+	// B. Spawn the scaled clone atop the starless tree
 	StarTopLoc = WinBase.Location + vect(0.0, 0.0, 96.0);
 	Statue = Spawn(class'XmasEndStarPawn',,, StarTopLoc, WinnerPawn.Rotation);
 	if ( Statue != None )
 		Statue.SourcePawn = WinnerPawn;
 
-	// C.  Spawn the rotating name ring around the statue
-	NameRing = Spawn(class'XmasNameRing',,, StarTopLoc + vect(0.0, 0.0, -24.0));
+	// C. Spawn the rotating name ring around the statue
+	NameRing = Spawn(class'XmasNameRing',,, StarTopLoc + vect(0.0, 0.0, -40.0));
 	if ( NameRing != None )
 	{
 		NameRing.WinnerName = WinnerPawn.PlayerReplicationInfo.PlayerName;
 		NameRing.TeamIdx = WinningTeamIdx;
 	}
-	// E. Orbit the camera around the statue at the top of the tree
+
+	// D. Orbit the camera around the statue at the top of the tree
 	CamDir = Spawn(class'XmasEndCamDirector');
 	if ( CamDir != None )
 	{
@@ -533,9 +585,181 @@ function CheckGameEndScene()
 	}
 }
 
+function XmasPlayerStats GetOrCreateStats(PlayerReplicationInfo PRI)
+{
+	local XmasPlayerStats S;
+
+	if ( PRI == None )
+		return None;
+
+	foreach AllActors(class'XmasPlayerStats', S)
+	{
+		if ( !S.bDeleteMe && S.OwnerPRI == PRI )
+			return S;
+	}
+
+	S = Spawn(class'XmasPlayerStats');
+	if ( S != None )
+		S.OwnerPRI = PRI;
+	return S;
+}
+
+function UpdateTeamMVPs()
+{
+	local XmasPlayerStats S, BestStats[2];
+	local Pawn P;
+	local int T;
+
+	// Ensure every active player has a stats actor
+	for ( P = Level.PawnList; P != None; P = P.NextPawn )
+	{
+		if ( P.PlayerReplicationInfo != None && !P.PlayerReplicationInfo.bIsSpectator )
+			GetOrCreateStats(P.PlayerReplicationInfo);
+	}
+
+	// Reset MVP flags and find #1 per team (TreeCaps first, then Score)
+	foreach AllActors(class'XmasPlayerStats', S)
+	{
+		if ( S.bDeleteMe || S.OwnerPRI == None )
+			continue;
+
+		S.bIsTeamMVP = False;
+		T = S.OwnerPRI.Team;
+		if ( T == 0 || T == 1 )
+		{
+			if ( BestStats[T] == None
+				|| S.TreeCaps > BestStats[T].TreeCaps
+				|| (S.TreeCaps == BestStats[T].TreeCaps && S.OwnerPRI.Score > BestStats[T].OwnerPRI.Score) )
+			{
+				BestStats[T] = S;
+			}
+		}
+	}
+
+	if ( BestStats[0] != None ) BestStats[0].bIsTeamMVP = True;
+	if ( BestStats[1] != None ) BestStats[1].bIsTeamMVP = True;
+}
+
+function Pawn GetTeamMVP(int TeamIdx)
+{
+	local XmasPlayerStats S;
+	local Pawn P;
+
+	foreach AllActors(class'XmasPlayerStats', S)
+	{
+		if ( !S.bDeleteMe && S.bIsTeamMVP && S.OwnerPRI != None && S.OwnerPRI.Team == TeamIdx )
+		{
+			for ( P = Level.PawnList; P != None; P = P.NextPawn )
+			{
+				if ( P.PlayerReplicationInfo == S.OwnerPRI )
+					return P;
+			}
+		}
+	}
+	return None;
+}
+
+
+
+
+simulated function PostRender(Canvas C)
+{
+	local XmasPlayerStats S, Ordered[16];
+	local int Count, i, j, TeamPass;
+	local float XPos, YPos, XL, YL;
+	local string Line;
+	local XmasPlayerStats Temp;
+
+	if ( NextHUDMutator != None )
+		NextHUDMutator.PostRender(C);
+
+	if ( C == None || C.Viewport == None || C.Viewport.Actor == None )
+		return;
+
+	// Collect all replicated player stats
+	Count = 0;
+	foreach AllActors(class'XmasPlayerStats', S)
+	{
+		if ( !S.bDeleteMe && S.OwnerPRI != None && Count < 16 )
+			Ordered[Count++] = S;
+	}
+
+	if ( Count == 0 )
+		return;
+
+	// Sort by Team, then TreeCaps descending, then Score descending
+	for ( i = 0; i < Count - 1; i++ )
+	{
+		for ( j = i + 1; j < Count; j++ )
+		{
+			if ( Ordered[j].TreeCaps > Ordered[i].TreeCaps
+				|| (Ordered[j].TreeCaps == Ordered[i].TreeCaps && Ordered[j].OwnerPRI.Score > Ordered[i].OwnerPRI.Score) )
+			{
+				Temp = Ordered[i];
+				Ordered[i] = Ordered[j];
+				Ordered[j] = Temp;
+			}
+		}
+	}
+
+	C.Font = C.SmallFont;
+	C.Style = ERenderStyle.STY_Translucent;
+	XPos = C.ClipX - 210.0;
+	YPos = C.ClipY * 0.25;
+C.DrawColor.R = 255;
+	C.DrawColor.G = 220;
+	C.DrawColor.B = 64;
+	C.SetPos(XPos, YPos);
+	C.DrawText("TREE CAPTURES", False);
+	C.StrLen("A", XL, YL);
+	YPos += YL + 4.0;
+
+	// Draw Red Team (0) then Blue Team (1)
+	for ( TeamPass = 0; TeamPass < 2; TeamPass++ )
+	{
+		for ( i = 0; i < Count; i++ )
+		{
+			S = Ordered[i];
+			if ( S.OwnerPRI.Team != TeamPass )
+				continue;
+
+			if ( S.bIsTeamMVP )
+			{
+				C.DrawColor.R = 255;
+				C.DrawColor.G = 230;
+				C.DrawColor.B = 80; // Gold highlight for team #1
+				Line = "[#1] " $ S.OwnerPRI.PlayerName $ " : " $ S.TreeCaps $ " (" $ int(S.OwnerPRI.Score) $ ")";
+			}
+			else
+			{
+				if ( TeamPass == 0 )
+				{
+					C.DrawColor.R = 255;
+					C.DrawColor.G = 90;
+					C.DrawColor.B = 90;
+				}
+				else
+				{
+					C.DrawColor.R = 90;
+					C.DrawColor.G = 170;
+					C.DrawColor.B = 255;
+				}
+				Line = "     " $ S.OwnerPRI.PlayerName $ " : " $ S.TreeCaps $ " (" $ int(S.OwnerPRI.Score) $ ")";
+			}
+
+			C.SetPos(XPos, YPos);
+			C.DrawText(Line, False);
+			YPos += YL + 2.0;
+		}
+		YPos += 6.0;
+	}
+}
+
+
 defaultproperties
 {
-
+	bAlwaysRelevant=True
+	RemoteRole=ROLE_SimulatedProxy
 	bEnableTreePots=False
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
