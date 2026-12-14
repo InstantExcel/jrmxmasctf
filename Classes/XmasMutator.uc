@@ -15,6 +15,10 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt03.wav NAME=ctrlpnt03 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt05.wav NAME=ctrlpnt05 GROUP=DOM
 
+
+//  :: ICONS ::
+
+#exec TEXTURE IMPORT NAME=jrm_ui_tree_icon FILE=Textures\jrm_ui_tree_icon.bmp GROUP=Icons FLAGS=2 MIPS=OFF
 // :: SKINS ::::
 
 // #exec TEXTURE IMPORT NAME=newtree FILE=Textures\newtree.bmp GROUP=Skins FLAGS=0 LODSET=2
@@ -192,11 +196,12 @@ simulated function PostBeginPlay()
 	{
 		bInitialized = True;
 		if ( Level.Game != None && Level.Game.IsA('CTFGame') )
-		{
-			CG = CTFGame(Level.Game);
-			if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
-			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
-		}
+			{
+				CG = CTFGame(Level.Game);
+				if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
+				if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
+				CG.ScoreBoardType = class'XmasCTFScoreBoard';
+			}
 		Spawn(class'XmasMessagePatcher');
 		if ( bEnableTreePots )
 			SpawnPotsForFloatingTrees();
