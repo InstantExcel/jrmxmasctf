@@ -13,6 +13,7 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt01.wav NAME=ctrlpnt01 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt02.wav NAME=ctrlpnt02 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt03.wav NAME=ctrlpnt03 GROUP=DOM
+#exec AUDIO IMPORT FILE=Sounds\ctrlpnt04.wav NAME=ctrlpnt04 GROUP=DOM
 #exec AUDIO IMPORT FILE=Sounds\ctrlpnt05.wav NAME=ctrlpnt05 GROUP=DOM
 
 
@@ -32,6 +33,15 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec TEXTURE IMPORT NAME=xmas_pot FILE=Textures\xmas_pot.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec TEXTURE IMPORT NAME=ringbg00 FILE=Textures\ringbg00.bmp GROUP=Skins FLAGS=0 LODSET=2
 #exec TEXTURE IMPORT NAME=ringbg01 FILE=Textures\ringbg01.bmp GROUP=Skins FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=StrPtl00 FILE=Textures\StrPtl00.bmp GROUP=FX FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=StrPtl01 FILE=Textures\StrPtl01.bmp GROUP=FX FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=StrPtl02 FILE=Textures\StrPtl02.bmp GROUP=FX FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=StrPtl03 FILE=Textures\StrPtl03.bmp GROUP=FX FLAGS=0 LODSET=2
+#exec TEXTURE IMPORT NAME=StrPtl04 FILE=Textures\StrPtl04.bmp GROUP=FX FLAGS=0 LODSET=2
+
+// :: Star FX 
+#exec TEXTURE IMPORT NAME=jrmstarEnvMap FILE=Textures\jrmstarEnvMap.bmp GROUP=Skins FLAGS=0 LODSET=2
+
 
 // :: Embedd... 
 #exec OBJ LOAD FILE=Textures\temp_st.utx PACKAGE=jrmxmasctf
@@ -162,8 +172,37 @@ class XmasMutator extends Mutator config(UnrealTournament);
 #exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=1 TEXTURE=RingTex00
 #exec MESHMAP SETTEXTURE MESHMAP=WinWreath NUM=2 TEXTURE=RingTex01
 
+// ::  Star FX Mesh 
+
+#exec MESH IMPORT MESH=StarFx ANIVFILE=Models\StarFx_a.3d DATAFILE=Models\StarFx_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=StarFx X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=StarFx SEQ=ALL    STARTFRAME=0 NUMFRAMES=10 RATE=24
+#exec MESH SEQUENCE MESH=StarFx SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+
+#exec MESHMAP NEW MESHMAP=StarFx MESH=StarFx
+#exec MESHMAP SCALE MESHMAP=StarFx X=0.1 Y=0.1 Z=0.2
+
+#exec MESHMAP SETTEXTURE MESHMAP=StarFx NUM=0 TEXTURE=borball04
+
+// :: Tree Star Particle Mesh  Spiral .. 
+
+#exec MESH IMPORT MESH=Spiral ANIVFILE=Models\TreeSpiralPart_a.3d DATAFILE=Models\TreeSpiralPart_d.3d X=0 Y=0 Z=0 LODSTYLE=10 LODFRAME=0 
+#exec MESH ORIGIN MESH=Spiral X=0 Y=0 Z=0 YAW=-64 PITCH=0 ROLL=0
+
+#exec MESH SEQUENCE MESH=Spiral SEQ=ALL    STARTFRAME=0 NUMFRAMES=20 RATE=24
+#exec MESH SEQUENCE MESH=Spiral SEQ=Still    STARTFRAME=0 NUMFRAMES=1 RATE=24
+#exec MESH SEQUENCE MESH=Spiral SEQ=SpinMeee    STARTFRAME=0 NUMFRAMES=20 RATE=24
+
+#exec MESHMAP NEW MESHMAP=Spiral MESH=Spiral
+#exec MESHMAP SCALE MESHMAP=Spiral X=0.8 Y=0.8 Z=1.6
+
+#exec MESHMAP SETTEXTURE MESHMAP=Spiral NUM=0 TEXTURE=StrPtl04
+
+
 // :: Show Pots or not... ::
 var config bool bEnableTreePots;
+var config bool EndPizazz;
 
 var Sound CaptureSoundRed, CaptureSoundBlue;
 var Texture BodyTex;
@@ -196,12 +235,12 @@ simulated function PostBeginPlay()
 	{
 		bInitialized = True;
 		if ( Level.Game != None && Level.Game.IsA('CTFGame') )
-			{
-				CG = CTFGame(Level.Game);
-				if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
-				if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
-				CG.ScoreBoardType = class'XmasCTFScoreBoard';
-			}
+		{
+			CG = CTFGame(Level.Game);
+			if ( CaptureSoundRed  != None ) CG.CaptureSound[0] = CaptureSoundRed;
+			if ( CaptureSoundBlue != None ) CG.CaptureSound[1] = CaptureSoundBlue;
+			CG.ScoreBoardType = class'XmasCTFScoreBoard';
+		}
 		Spawn(class'XmasMessagePatcher');
 		if ( bEnableTreePots )
 			SpawnPotsForFloatingTrees();
@@ -430,19 +469,27 @@ function Timer()
 
 	UpdateTeamMVPs();
 
-	foreach AllActors(class'FlagBase', FB)
+foreach AllActors(class'FlagBase', FB)
+	{
+		if ( bEndSceneStarted )
 		{
-				if ( bEndSceneStarted )
-					StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
-				else
-					StyleAsTree(FB, SkinIdx(FB.Team), False, 0.8);
-
-				// Keep the winning base visible at game over; otherwise show only while flag is home
-				if ( bEndSceneStarted && FB.Team == WinningTeamIdx )
-					FB.bHidden = False;
-				else if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
-					FB.bHidden = ( bTeamHome[FB.Team] == 0 );
+			FB.bHidden = False;
+			StyleAsTree(FB, SkinIdx(FB.Team), False, 0.4);
 		}
+		else
+		{
+			StyleAsTree(FB, SkinIdx(FB.Team), False, 0.8);
+		}
+
+		// Keep the winning base visible at game over; otherwise show only while flag is home
+		if ( bEndSceneStarted && FB.Team == WinningTeamIdx )
+			FB.bHidden = False;
+		else if ( FB.Team < 4 && bTeamHasFlag[FB.Team] == 1 )
+			FB.bHidden = ( bTeamHome[FB.Team] == 0 );
+
+		if ( !FB.bHidden )
+			MaybeSpawnProximityStars(FB, SkinIdx(FB.Team));
+	}
 
 	EnforceVisuals();
 }
@@ -487,14 +534,14 @@ function CheckGameEndScene()
 	local Pawn WinnerPawn, P;
 	local FlagBase FB, WinBase;
 	local XmasEndStarPawn Statue;
-	local XmasEndCamDirector CamDir;
+	//local XmasEndCamDirector CamDir;
 	local XmasNameRing NameRing;
 	local TeamGamePlus TGP;
 	local vector StarTopLoc;
 	local int i, BestTeam;
 	local float BestTeamScore, BestPlayerScore;
 
-	if ( bEndSceneStarted || Level.Game == None || !Level.Game.bGameEnded )
+	if ( !EndPizazz || bEndSceneStarted || Level.Game == None || !Level.Game.bGameEnded )
 		return;
 
 	if ( !Level.Game.IsA('TeamGamePlus') )
@@ -581,13 +628,7 @@ function CheckGameEndScene()
 		NameRing.TeamIdx = WinningTeamIdx;
 	}
 
-	// D. Orbit the camera around the statue at the top of the tree
-	CamDir = Spawn(class'XmasEndCamDirector');
-	if ( CamDir != None )
-	{
-		CamDir.TargetActor = Statue;
-		CamDir.WinningScorer = WinnerPawn;
-	}
+
 }
 
 function XmasPlayerStats GetOrCreateStats(PlayerReplicationInfo PRI)
@@ -711,7 +752,7 @@ simulated function PostRender(Canvas C)
 	C.Style = ERenderStyle.STY_Translucent;
 	XPos = C.ClipX - 210.0;
 	YPos = C.ClipY * 0.25;
-C.DrawColor.R = 255;
+	C.DrawColor.R = 255;
 	C.DrawColor.G = 220;
 	C.DrawColor.B = 64;
 	C.SetPos(XPos, YPos);
@@ -760,16 +801,63 @@ C.DrawColor.R = 255;
 	}
 }
 
+function SpawnTreeSpiralFx(Actor TreeActor, int SkinIdx)
+{
+	local TreeSpiralFx Fx;
+
+	if ( TreeActor == None )
+		return;
+
+	Fx = Spawn(class'TreeSpiralFx',,, TreeActor.Location + vect(0.0, 0.0, 16.0));
+	if ( Fx != None )
+		Fx.Setup(TreeActor, SkinIdx);
+}
+
+function MaybeSpawnProximityStars(Actor TreeActor, int SkinIdx)
+{
+	local Pawn P;
+	local SmallStarFx Star;
+	local rotator R;
+	local vector SpawnLoc;
+	local bool bPlayerNear;
+
+	if ( TreeActor == None || TreeActor.bHidden )
+		return;
+
+	// Check if any living player is within 180 UU of this tree
+	foreach TreeActor.RadiusActors(class'Pawn', P, 180.0)
+	{
+		if ( P.bIsPlayer && P.Health > 0 && !P.bHidden )
+		{
+			bPlayerNear = True;
+			break;
+		}
+	}
+
+	// ~25% chance per 0.1s Timer tick (~2.5 stars/sec while a player stands nearby)
+	if ( bPlayerNear && FRand() < 0.25 )
+	{
+		R.Yaw = Rand(65536);
+		SpawnLoc = TreeActor.Location + vector(R) * (16.0 + FRand() * 34.0);
+		SpawnLoc.Z += -20.0 + FRand() * 90.0;
+
+		Star = Spawn(class'SmallStarFx',,, SpawnLoc, R);
+		if ( Star != None )
+			Star.Setup(TreeActor, SkinIdx);
+	}
+}
 
 defaultproperties
 {
 	bAlwaysRelevant=True
 	RemoteRole=ROLE_SimulatedProxy
 	bEnableTreePots=False
+	EndPizazz=False
 	CaptureSoundRed=Sound'jrmxmasctf.CTF.CapSoundBells01'
 	CaptureSoundBlue=Sound'jrmxmasctf.CTF.CapSoundBells02'
 	BodyTex=Texture'jrmxmasctf.Skins.supernewtree'
 	LODBias=7
+	
 	TeamHue(0)=0
 	TeamHue(1)=170
 	TeamHue(2)=85

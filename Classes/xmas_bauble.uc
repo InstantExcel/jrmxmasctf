@@ -12,6 +12,7 @@ var int   AppliedSkinIdx;
 var float FuseTime;         // seconds until it pops
 var float BlastRadius;      // uu
 
+var byte TeamHue[5];   // :: Team Colour Glow... :: 
 replication
 {
 	reliable if ( Role == ROLE_Authority )
@@ -25,6 +26,8 @@ function Setup(int SkinIdx, Pawn Dropper, vector Vel)
 	Instigator = Dropper;
 	Velocity = Vel;
 	ApplySkin(SkinIdx);
+	SetHolderLighting();
+	LightHue = TeamHue[Min(SkinIdx, 3)];
 }
 
 simulated function ApplySkin(int SkinIdx)
@@ -110,12 +113,25 @@ simulated function Explosion(vector HitLocation)
 	Destroy();
 }
 
+
+function SetHolderLighting()
+{
+	AmbientGlow = 254;
+	LightEffect=LE_NonIncidence;
+	LightBrightness=255;
+	LightHue=LightHue;
+	LightRadius=6;
+	LightSaturation=LightSaturation;
+	LightType=LT_Steady;
+}
+
+
 defaultproperties
 {
 	Mesh=Mesh'BaubleDrop'
 	AnimSequence=Still
-	DrawScale=1.000000
-	bUnlit=False
+	DrawScale=1.200000
+	bUnlit=True
 	AmbientGlow=32
 	LODBias=3.000000
 	Damage=25.000000
@@ -125,4 +141,9 @@ defaultproperties
 	TeamSkinIdx=4
 	AppliedSkinIdx=-1
 	Style=STY_Normal
+	TeamHue(0)=0
+	TeamHue(1)=170
+	TeamHue(2)=85
+	TeamHue(3)=35
+	TeamHue(4)=214
 }
